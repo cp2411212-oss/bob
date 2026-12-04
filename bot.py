@@ -32,7 +32,7 @@ def load_env():
 load_env()
 
 TOKEN = os.getenv("BOT_TOKEN")
-ADMIN_ID os.getenv("ADMIN_ID")
+ADMIN_ID = os.getenv("ADMIN_ID")
 
 if not TOKEN or not ADMIN_ID:
     raise Exception("Проверь BOT_TOKEN и ADMIN_ID в .env")
