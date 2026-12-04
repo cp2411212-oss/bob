@@ -8,46 +8,19 @@ import urllib.request
 import urllib.error
 
 # =========================
-# НАСТРОЙКИ
+# НАСТРОЙКИ (ВПИСАНЫ ПРЯМО В КОД)
 # =========================
+# Вставь сюда свой токен в кавычках
+TOKEN = "9258507053:AAFtkLZTIW_Kn31fZpGFZx7HtvtKIls9GW4"
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "shop.db")
-
-
-def load_env():
-    path = os.path.join(BASE_DIR, ".env")
-    if not os.path.exists(path):
-        raise Exception("Не найден файл .env")
-    with open(path, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            key, sep, value = line.partition("=")
-            if sep:
-                os.environ[key.strip()] = value.strip().strip('"').strip("'")
-
-
-load_env()
-
-TOKEN = os.getenv("BOT_TOKEN")
-ADMIN_ID = os.getenv("ADMIN_ID")
-
-if not TOKEN or not ADMIN_ID:
-    raise Exception("Проверь BOT_TOKEN и ADMIN_ID в .env")
-
-ADMIN_ID = int(ADMIN_ID)
+# Вставь сюда свой ID (без кавычек, это число)
+ADMIN_ID = 8930073392
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
 
 # =========================
-# КАТАЛОГ (локальный)
-# Bot API не имеет метода getAvailableGifts,
-# поэтому подарки задаются здесь.
-# Замени id на реальные unique_gift_id, если нужно.
+# КАТАЛОГ (Локальный)
 # =========================
-
 CATALOG = {
     "heart":   {"id": "heart",   "star_count": 15,  "name": "Сердце",   "premium": False},
     "rose":    {"id": "rose",    "star_count": 30,  "name": "Роза",     "premium": False},
@@ -55,16 +28,15 @@ CATALOG = {
     "rocket":  {"id": "rocket",  "star_count": 100, "name": "Ракета",   "premium": True},
 }
 
-MARKUP = 1.20  # наценка 20%
-
+MARKUP = 1.20  # Наценка 20%
 
 def gift_price(gift):
     return math.ceil(gift["star_count"] * MARKUP)
 
-
 # =========================
 # БАЗА ДАННЫХ
 # =========================
+DB_PATH = "shop.db"
 
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 db.execute("""
@@ -84,11 +56,9 @@ db.commit()
 
 user_states = {}
 
-
 # =========================
 # TELEGRAM API
 # =========================
-
 def tg(method, params=None):
     data = json.dumps(params or {}).encode("utf-8")
     request = urllib.request.Request(
@@ -108,13 +78,11 @@ def tg(method, params=None):
     except urllib.error.URLError as error:
         raise Exception(f"Сетевая ошибка: {error.reason}")
 
-
 def send(chat_id, text, keyboard=None):
     params = {"chat_id": chat_id, "text": text}
     if keyboard:
         params["reply_markup"] = keyboard
     return tg("sendMessage", params)
-
 
 def answer_callback(callback_id, text=""):
     try:
@@ -125,11 +93,9 @@ def answer_callback(callback_id, text=""):
     except Exception as e:
         print("answerCallbackQuery error:", e)
 
-
 # =========================
 # КАТАЛОГ
 # =========================
-
 def show_catalog(chat_id):
     if not CATALOG:
         send(chat_id, "Сейчас подарки недоступны.")
@@ -154,11 +120,9 @@ def show_catalog(chat_id):
         {"inline_keyboard": buttons}
     )
 
-
 # =========================
 # СОЗДАНИЕ ЗАКАЗА
 # =========================
-
 def create_order(buyer, recipient, gift):
     order_id = uuid.uuid4().hex[:12]
     cost = gift["star_count"]
@@ -190,11 +154,9 @@ def create_order(buyer, recipient, gift):
 
     return order_id
 
-
 # =========================
 # УВЕДОМЛЕНИЕ АДМИНА
 # =========================
-
 def notify_admin(order_id):
     order = db.execute("""
         SELECT buyer, recipient, gift_id, gift_name,
@@ -227,11 +189,9 @@ def notify_admin(order_id):
         keyboard
     )
 
-
 # =========================
 # ОБРАБОТКА СООБЩЕНИЙ
 # =========================
-
 def handle_message(message):
     chat_id = message["chat"]["id"]
     user_id = message["from"]["id"]
@@ -327,11 +287,9 @@ def handle_message(message):
             f"Заказы сохраняются в shop.db."
         )
 
-
 # =========================
 # ОБРАБОТКА КНОПОК
 # =========================
-
 def handle_callback(query):
     data = query.get("data", "")
     user_id = query["from"]["id"]
@@ -375,7 +333,6 @@ def handle_callback(query):
             send(chat_id, "Заказ не оплачен или уже обработан.")
             return
 
-        # блокируем от повторной выдачи
         cur = db.execute(
             "UPDATE orders SET status='delivering' WHERE id=? AND status='paid'",
             (order_id,)
@@ -414,11 +371,9 @@ def handle_callback(query):
             )
         return
 
-
 # =========================
 # ПРЕДВАРИТЕЛЬНАЯ ПРОВЕРКА ОПЛАТЫ
 # =========================
-
 def handle_pre_checkout(query):
     order_id = query.get("invoice_payload")
     order = db.execute(
@@ -444,17 +399,19 @@ def handle_pre_checkout(query):
     except Exception as e:
         print("answerPreCheckoutQuery error:", e)
 
-
 # =========================
 # ЗАПУСК
 # =========================
-
 def main():
     print("Подключаем магазин...")
-    bot = tg("getMe")
-    print("Магазин запущен!")
-    print("Бот:", bot.get("username"))
-    print("Администратор:", ADMIN_ID)
+    try:
+        bot = tg("getMe")
+        print("Магазин запущен!")
+        print("Бот:", bot.get("username"))
+        print("Администратор:", ADMIN_ID)
+    except Exception as e:
+        print("ОШИБКА АВТОРИЗАЦИИ! Проверь токен.", e)
+        return
 
     offset = None
     while True:
@@ -486,7 +443,6 @@ def main():
         except Exception as error:
             print("Ошибка:", error)
             time.sleep(3)
-
 
 if __name__ == "__main__":
     main()
