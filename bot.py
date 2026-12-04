@@ -10,18 +10,22 @@ import urllib.error
 # =========================
 # НАСТРОЙКИ
 # =========================
-TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
+TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI
+"
 ADMIN_ID = 8930073392
 
 CARD_NUMBER = "2202208901932930"
 BANK_NAME = "Сбербанк"
-RECIPIENT_NAME = "Александр Т."
+RECIPIENT_NAME = "Иван И."
 SUPPORT_USERNAME = "@tvorkov"
 CHANNEL_LINK = "https://t.me/piaterockastars" 
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "shop.db")
+
+# Имя бота для реферальных ссылок (замени на свой, если надо)
+BOT_USERNAME = "patarockastars_bot"
 
 # =========================
 # КАТАЛОГ
@@ -36,11 +40,11 @@ CATALOG = {
 }
 
 # =========================
-# ПЕРЕВОДЫ
+# ПЕРЕВОДЫ (НОВОГОДНИЙ СТИЛЬ)
 # =========================
 TEXTS = {
     "ru": {
-        "welcome": "🎄 С наступающим Новым Годом! 🎅\n\nДобро пожаловать в Пятёрочка Stars! ❄️\nВыбирай, что хочешь купить:",
+        "welcome": "🎄 **С наступающим Новым Годом!** 🎅\n\n❄️ Добро пожаловать в **Пятёрочка Stars**! ⛄\nВыбирай, что хочешь купить:",
         "btn_catalog": "🎁 Каталог товаров",
         "btn_custom": "⭐ Свое кол-во звезд",
         "btn_profile": "👤 Мой профиль",
@@ -50,17 +54,18 @@ TEXTS = {
         "btn_back": "⬅️ Назад",
         "btn_back_menu": "⬅️ Назад в меню",
         "btn_receipt": "📸 Я оплатил, отправить чек",
-        "btn_subscribe": "📢 Подписаться на канал (скидка 1%)",
+        "btn_subscribe": "📢 Подписаться на канал",
         "btn_check_sub": "✅ Я подписался",
-        "catalog_title": "🎄 Пятёрочка Stars 🎅\n\n🌟 Выбери товар или введи свое количество звезд:",
-        "ask_custom_amount": "🔢 Напиши, сколько звезд ты хочешь купить?\n\n(Минимум 43 штуки. Цена: 1.8₽/шт до 100, и 1.6₽/шт от 100)",
+        "catalog_title": "🎄 **Пятёрочка Stars** 🎅\n\n🌟 Выбери товар или введи свое количество звезд:",
+        "ask_custom_amount": "🔢 Напиши, сколько звезд ты хочешь купить?\n\n(Минимум 43 штуки. Цена: 1.8₽/шт до 100, и 1.6₽/шт от 100) ❄️",
         "invalid_amount": "⚠️ Введи число 43 или больше. Без букв и пробелов.",
         "ask_username": "🎅 Отлично! Кому отправить?\n\nВведи юзернейм (например, @username) или числовой ID:",
         "invalid_user": "⚠️ Неверный формат! Введи @username или числовой ID.",
-        "pay_stars": "🎁 Получатель: {recipient}\n🌟 Товар: {amount} ⭐\n💰 Скидка: {discount}%\n💵 Итого: {final_price} ₽\n\n💳 Реквизиты:\nБанк: {bank}\nПолучатель: {name}\nКарта: {card}\n\nПосле перевода нажми кнопку ниже.",
-        "pay_prem": "🎁 Получатель: {recipient}\n💎 Товар: Telegram Premium ({months} мес.)\n💰 Скидка: {discount}%\n💵 Итого: {final_price} ₽\n\n💳 Реквизиты:\nБанк: {bank}\nПолучатель: {name}\nКарта: {card}\n\nПосле перевода нажми кнопку ниже.",
+        "pay_stars": "🎁 Получатель: {recipient}\n🌟 Товар: {amount} ⭐\n💰 Скидка: {discount}%\n💵 Итого: {final_price} ₽\n\n💳 Реквизиты:\nБанк: {bank}\nПолучатель: {name}\nКарта: {card}\n\nПосле перевода нажми кнопку ниже. ⛄",
+        "pay_prem": "🎁 Получатель: {recipient}\n💎 Товар: Telegram Premium ({months} мес.)\n💰 Скидка: {discount}%\n💵 Итого: {final_price} ₽\n\n💳 Реквизиты:\nБанк: {bank}\nПолучатель: {name}\nКарта: {card}\n\nПосле перевода нажми кнопку ниже. ⛄",
         "send_receipt": "📸 Отправь сюда фото (скриншот) чека.",
-        "receipt_ok": "✅ Чек отправлен на проверку!\n\n⏳ Заказ в обработке. Пожалуйста, ожидайте до 15 минут.",
+        "receipt_ok": "✅ Чек отправлен на проверку!\n\n⏳ Заказ в обработке. Пожалуйста, ожидайте до 15 минут. 🎄",
+        "receipt_rejected": "❌ Администратор не смог подтвердить оплату.\n\nПожалуйста, отправьте скриншот чека повторно или обратитесь в поддержку: " + SUPPORT_USERNAME,
         "only_photo": "⚠️ Пожалуйста, отправь именно фото (скриншот).",
         "already_sent": "⚠️ Ты уже отправил чек! Ожидай проверки.",
         "choose_lang": "🌐 Выбери язык / Choose language:",
@@ -68,7 +73,7 @@ TEXTS = {
         "sub_granted": "🎉 Спасибо за подписку! Тебе начислена скидка 1% на следующую покупку.",
         "sub_already": "😊 Ты уже подписан и скидка уже активна!",
         "discount_loyalty": "🎁 За каждую 3-ю покупку тебе начислено 5% скидки!",
-        "profile_text": "👤 Твой профиль\n\n🌟 Куплено звезд: {stars}\n💵 Потрачено рублей: {rub}\n🛍 Всего покупок: {purchases}\n\n🎟 Статус промокода: {promo_status}",
+        "profile_text": "👤 Твой профиль\n\n🌟 Куплено звезд: {stars}\n💵 Потрачено рублей: {rub}\n🛍 Всего покупок: {purchases}\n\n🎟 Статус промокода: {promo_status}\n\n🔗 **Реферальная система:**\n👥 Твои рефералы: {refs} чел.\n⭐ Баланс реф. звезд: {ref_stars} / 43\n\nТвоя ссылка для приглашения друзей:\n`https://t.me/{bot_name}?start=ref_{user_id}`",
         "promo_active": "✅ Активен (+3% на 1 покупку)",
         "promo_inactive": "❌ Не активирован",
         "ask_promo": "🎟 Напиши промокод в чат:",
@@ -79,9 +84,14 @@ TEXTS = {
         "order_item": "🎁 {item_name} на {recipient}\n💰 {price} ₽ | Статус: {status}\n\n",
         "status_waiting": "⏳ На проверке",
         "status_paid": "✅ Выполнен",
+        "status_rejected": "❌ Отклонен",
+        "ref_new_user": "🎉 Ты пришел по приглашению! Твой друг получит +0.5 ⭐, как только ты подпишешься на канал.",
+        "ref_reward": "🎁 Твой друг подписался на канал! Тебе начислено +0.5 ⭐ к реферальному балансу.",
+        "ref_goal_reached": "🎉 Поздравляем! Ты накопил 43 реферальные звезды. Они зачислены в твой профиль!",
+        "check_sub_ref": "⚠️ Чтобы твой друг получил бонус, подпишись на канал и нажми кнопку ниже:",
     },
     "en": {
-        "welcome": "🎄 Happy New Year! 🎅\n\nWelcome to Pyaterochka Stars! ❄️\nChoose what you want to buy:",
+        "welcome": "🎄 **Happy New Year!** 🎅\n\n❄️ Welcome to **Pyaterochka Stars**! ⛄\nChoose what you want to buy:",
         "btn_catalog": "🎁 Catalog",
         "btn_custom": "⭐ Custom amount of stars",
         "btn_profile": "👤 My Profile",
@@ -91,17 +101,18 @@ TEXTS = {
         "btn_back": "⬅️ Back",
         "btn_back_menu": "⬅️ Back to menu",
         "btn_receipt": "📸 I paid, send receipt",
-        "btn_subscribe": "📢 Subscribe to channel (1% off)",
+        "btn_subscribe": "📢 Subscribe to channel",
         "btn_check_sub": "✅ I subscribed",
-        "catalog_title": "🎄 Pyaterochka Stars 🎅\n\n🌟 Choose an item or enter a custom amount:",
-        "ask_custom_amount": "🔢 How many stars do you want to buy?\n\n(Min 43. Price: 1.8₽/pc up to 100, and 1.6₽/pc from 100)",
+        "catalog_title": "🎄 **Pyaterochka Stars** 🎅\n\n🌟 Choose an item or enter a custom amount:",
+        "ask_custom_amount": "🔢 How many stars do you want to buy?\n\n(Min 43. Price: 1.8₽/pc up to 100, and 1.6₽/pc from 100) ❄️",
         "invalid_amount": "⚠️ Enter a number 43 or greater. No letters or spaces.",
         "ask_username": "🎅 Great! Who to send to?\n\nEnter username (e.g., @username) or numeric ID:",
         "invalid_user": "⚠️ Invalid format! Enter @username or numeric ID.",
-        "pay_stars": "🎁 Recipient: {recipient}\n🌟 Item: {amount} ⭐\n💰 Discount: {discount}%\n💵 Total: {final_price} ₽\n\n💳 Payment details:\nBank: {bank}\nRecipient: {name}\nCard: {card}\n\nAfter payment, click the button below.",
-        "pay_prem": "🎁 Recipient: {recipient}\n💎 Item: Telegram Premium ({months} mo.)\n💰 Discount: {discount}%\n💵 Total: {final_price} ₽\n\n💳 Payment details:\nBank: {bank}\nRecipient: {name}\nCard: {card}\n\nAfter payment, click the button below.",
+        "pay_stars": "🎁 Recipient: {recipient}\n🌟 Item: {amount} ⭐\n💰 Discount: {discount}%\n💵 Total: {final_price} ₽\n\n💳 Payment details:\nBank: {bank}\nRecipient: {name}\nCard: {card}\n\nAfter payment, click the button below. ⛄",
+        "pay_prem": "🎁 Recipient: {recipient}\n💎 Item: Telegram Premium ({months} mo.)\n💰 Discount: {discount}%\n💵 Total: {final_price} ₽\n\n💳 Payment details:\nBank: {bank}\nRecipient: {name}\nCard: {card}\n\nAfter payment, click the button below. ⛄",
         "send_receipt": "📸 Send a photo (screenshot) of the receipt here.",
-        "receipt_ok": "✅ Receipt sent for verification!\n\n⏳ Order is processing. Please wait up to 15 minutes.",
+        "receipt_ok": "✅ Receipt sent for verification!\n\n⏳ Order is processing. Please wait up to 15 minutes. 🎄",
+        "receipt_rejected": "❌ Admin could not confirm payment.\n\nPlease send the receipt again or contact support: " + SUPPORT_USERNAME,
         "only_photo": "⚠️ Please send a photo (screenshot) of the receipt.",
         "already_sent": "⚠️ You already sent a receipt! Please wait.",
         "choose_lang": "🌐 Choose language / Выбери язык:",
@@ -109,7 +120,7 @@ TEXTS = {
         "sub_granted": "🎉 Thanks for subscribing! You got 1% discount for your next purchase.",
         "sub_already": "😊 You're already subscribed and discount is active!",
         "discount_loyalty": "🎁 For every 3rd purchase you get 5% discount!",
-        "profile_text": "👤 Your Profile\n\n🌟 Stars bought: {stars}\n💵 Rubles spent: {rub}\n🛍 Total purchases: {purchases}\n\n🎟 Promo status: {promo_status}",
+        "profile_text": "👤 Your Profile\n\n🌟 Stars bought: {stars}\n💵 Rubles spent: {rub}\n🛍 Total purchases: {purchases}\n\n🎟 Promo status: {promo_status}\n\n🔗 **Referral System:**\n👥 Referrals: {refs}\n⭐ Ref stars balance: {ref_stars} / 43\n\nYour invite link:\n`https://t.me/{bot_name}?start=ref_{user_id}`",
         "promo_active": "✅ Active (+3% for 1 purchase)",
         "promo_inactive": "❌ Not activated",
         "ask_promo": "🎟 Enter promo code in chat:",
@@ -120,6 +131,11 @@ TEXTS = {
         "order_item": "🎁 {item_name} to {recipient}\n💰 {price} ₽ | Status: {status}\n\n",
         "status_waiting": "⏳ Pending",
         "status_paid": "✅ Completed",
+        "status_rejected": "❌ Rejected",
+        "ref_new_user": "🎉 You joined by invitation! Your friend gets +0.5 ⭐ once you subscribe to the channel.",
+        "ref_reward": "🎁 Your friend subscribed! +0.5 ⭐ added to your referral balance.",
+        "ref_goal_reached": "🎉 Congratulations! You reached 43 referral stars. They are added to your profile!",
+        "check_sub_ref": "⚠️ To give your friend the bonus, please subscribe to the channel and click the button below:",
     }
 }
 
@@ -155,6 +171,14 @@ def migrate_db():
     except: pass
     try: db.execute("ALTER TABLE users ADD COLUMN promo_discount INTEGER DEFAULT 0")
     except: pass
+    try: db.execute("ALTER TABLE users ADD COLUMN referrer_id INTEGER DEFAULT NULL")
+    except: pass
+    try: db.execute("ALTER TABLE users ADD COLUMN ref_count INTEGER DEFAULT 0")
+    except: pass
+    try: db.execute("ALTER TABLE users ADD COLUMN ref_stars REAL DEFAULT 0")
+    except: pass
+    try: db.execute("ALTER TABLE users ADD COLUMN ref_bonus_paid INTEGER DEFAULT 0")
+    except: pass
     db.commit()
 
 migrate_db()
@@ -179,9 +203,39 @@ def get_user_info(user_id):
     try:
         db.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
         db.commit()
-        row = db.execute("SELECT purchases, has_sub_discount, total_stars, total_spent, promo_discount FROM users WHERE user_id = ?", (user_id,)).fetchone()
-        return row if row else (0, 0, 0, 0, 0)
-    except: return (0, 0, 0, 0, 0)
+        row = db.execute("SELECT purchases, has_sub_discount, total_stars, total_spent, promo_discount, ref_count, ref_stars FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        return row if row else (0, 0, 0, 0, 0, 0, 0.0)
+    except: return (0, 0, 0, 0, 0, 0, 0.0)
+
+def pay_referral_bonus(user_id):
+    """Начисляет 0.5 звезды рефереру (без проверки подписки, просто по кнопке)"""
+    try:
+        row = db.execute("SELECT referrer_id, ref_bonus_paid FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        if not row or row[0] is None or row[1] == 1:
+            return # Нет реферера или бонус уже выплачен
+        
+        referrer_id = row[0]
+        
+        # Помечаем, что бонус выплачен
+        db.execute("UPDATE users SET ref_bonus_paid = 1 WHERE user_id = ?", (user_id,))
+        
+        # Начисляем +0.5 рефереру
+        db.execute("UPDATE users SET ref_stars = ref_stars + 0.5, ref_count = ref_count + 1 WHERE user_id = ?", (referrer_id,))
+        db.commit()
+        
+        ref_stars = db.execute("SELECT ref_stars FROM users WHERE user_id = ?", (referrer_id,)).fetchone()[0]
+        
+        if ref_stars >= 43:
+            db.execute("UPDATE users SET total_stars = total_stars + 43, ref_stars = ref_stars - 43 WHERE user_id = ?", (referrer_id,))
+            db.commit()
+            lang = get_lang(referrer_id)
+            send(referrer_id, TEXTS[lang]["ref_goal_reached"])
+        else:
+            lang = get_lang(referrer_id)
+            send(referrer_id, TEXTS[lang]["ref_reward"])
+            
+    except Exception as e:
+        print(f"Ошибка рефералки: {e}")
 
 def add_purchase(user_id, stars, rub):
     try:
@@ -193,7 +247,7 @@ def add_purchase(user_id, stars, rub):
     except: return False
 
 def get_discount(user_id):
-    purchases, has_sub, _, _, promo_disc = get_user_info(user_id)
+    purchases, has_sub, _, _, promo_disc, _, _ = get_user_info(user_id)
     loyalty_active = 5 if (purchases + 1) % 3 == 0 else 0
     sub = 1 if has_sub else 0
     return {"loyalty": loyalty_active, "sub": sub, "promo": promo_disc, "total": loyalty_active + sub + promo_disc}
@@ -243,12 +297,10 @@ def answer_callback(callback_id, text=""):
     except: pass
 
 def send_receipt_to_admin(photo_id, caption, keyboard=None):
-    params = {"chat_id": ADMIN_ID, "photo": photo_id, "caption": caption, "parse_mode": "HTML"}
+    params = {"chat_id": ADMIN_ID, "photo": photo_id, "caption": caption}
     if keyboard: params["reply_markup"] = keyboard
-    try: 
-        return tg("sendPhoto", params)
-    except Exception as e: 
-        print(f"Ошибка отправки фото: {e}")
+    try: return tg("sendPhoto", params)
+    except Exception as e: print(f"Ошибка отправки фото админу: {e}")
 
 # =========================
 # МЕНЮ
@@ -300,10 +352,14 @@ def show_catalog(chat_id, message_id, user_id):
 def show_profile(chat_id, message_id, user_id):
     lang = get_lang(user_id)
     t = TEXTS[lang]
-    purchases, has_sub, stars, rub, promo = get_user_info(user_id)
+    purchases, has_sub, stars, rub, promo, refs, ref_stars = get_user_info(user_id)
     
     promo_status = t["promo_active"] if promo > 0 else t["promo_inactive"]
-    text = t["profile_text"].format(stars=stars, rub=rub, purchases=purchases, promo_status=promo_status)
+    text = t["profile_text"].format(
+        stars=stars, rub=rub, purchases=purchases, 
+        promo_status=promo_status, refs=refs, ref_stars=ref_stars,
+        bot_name=BOT_USERNAME, user_id=user_id
+    )
         
     keyboard = {"inline_keyboard": [
         [{"text": t["btn_my_orders"], "callback_data": "my_orders"}],
@@ -326,7 +382,9 @@ def show_orders(chat_id, message_id, user_id):
     for r in rows:
         item_type, amount, price, recipient, status = r
         item_name = f"{amount} ⭐" if item_type == "stars" else f"Premium {amount} мес."
-        status_text = t["status_paid"] if status == "paid" else t["status_waiting"]
+        if status == "paid": status_text = t["status_paid"]
+        elif status == "rejected": status_text = t["status_rejected"]
+        else: status_text = t["status_waiting"]
         orders_text += t["order_item"].format(item_name=item_name, recipient=recipient, price=price, status=status_text)
     
     keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "profile"}]]}
@@ -343,6 +401,27 @@ def handle_message(message):
     state = user_states.get(user_id, {})
     lang = get_lang(user_id)
     t = TEXTS[lang]
+
+    # Обработка реферальной ссылки /start ref_12345
+    if text.startswith("/start ref_"):
+        try:
+            referrer_id = int(text.split("_")[1])
+            if referrer_id != user_id:
+                row = db.execute("SELECT referrer_id FROM users WHERE user_id = ?", (user_id,)).fetchone()
+                if not row or row[0] is None:
+                    db.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
+                    db.execute("UPDATE users SET referrer_id = ? WHERE user_id = ?", (referrer_id, user_id))
+                    db.commit()
+                    
+                    # Просим подписаться на канал
+                    kb = {"inline_keyboard": [
+                        [{"text": t["btn_subscribe"], "url": CHANNEL_LINK}],
+                        [{"text": t["btn_check_sub"], "callback_data": "check_ref_sub"}]
+                    ]}
+                    send(chat_id, t["ref_new_user"] + "\n\n" + t["check_sub_ref"], kb)
+                    return
+        except: pass
+        text = "/start"
 
     if state.get("status") == "admin_create_promo" and user_id == ADMIN_ID:
         code = text.strip().upper()
@@ -470,13 +549,15 @@ def handle_message(message):
         """, (order_id, user_id, username, state["recipient"], state["type"], state["amount"], final_price, "waiting_check", photo_id))
         db.commit()
         
-        keyboard = {"inline_keyboard": [[{"text": "✅ Подтвердить / Confirm", "callback_data": "confirm:" + order_id}]]}
+        keyboard = {"inline_keyboard": [
+            [{"text": "✅ Подтвердить оплату", "callback_data": "confirm:" + order_id}],
+            [{"text": "❌ Не удалось подтвердить", "callback_data": "reject:" + order_id}]
+        ]}
         
         item_name = f"{state['amount']} ⭐" if state["type"] == "stars" else f"Premium ({state['amount']} мес.)"
         
-        # 1. Отправляем текст заказа отдельно
         order_text = (
-            f"🎄 <b>НОВЫЙ ЗАКАЗ</b> 🎄\n\n"
+            f"🎄 НОВЫЙ ЗАКАЗ 🎄\n\n"
             f"🆔 ID: {order_id}\n"
             f"👤 Покупатель: @{username} (ID: {user_id})\n"
             f"🎯 Получатель: {state['recipient']}\n"
@@ -484,9 +565,8 @@ def handle_message(message):
             f"💰 Скидка: {discount['total']}%\n"
             f"💵 К оплате: {final_price} ₽"
         )
-        tg("sendMessage", {"chat_id": ADMIN_ID, "text": order_text, "parse_mode": "HTML"})
+        tg("sendMessage", {"chat_id": ADMIN_ID, "text": order_text})
         
-        # 2. Отправляем фото чека с кнопкой
         send_receipt_to_admin(photo_id, "🧾 Чек на проверку", keyboard)
         
         user_states.pop(user_id, None)
@@ -509,6 +589,15 @@ def handle_callback(query):
 
     answer_callback(query["id"])
 
+    # ПРОВЕРКА ПОДПИСКИ ДЛЯ РЕФЕРАЛА (БЕЗ РЕАЛЬНОЙ ПРОВЕРКИ)
+    if data == "check_ref_sub":
+        pay_referral_bonus(user_id)
+        send(chat_id, "✅ Спасибо! Бонус твоему другу начислен.")
+        
+        res = send(chat_id, t["welcome"], main_menu_kb(user_id))
+        if res: msg_ids[user_id] = res["message_id"]
+        return
+
     if data == "main_menu":
         user_states.pop(user_id, None)
         show_main_menu(chat_id, message_id, user_id)
@@ -523,7 +612,7 @@ def handle_callback(query):
         user_states.pop(user_id, None)
         show_profile(chat_id, message_id, user_id)
         return
-
+        
     if data == "my_orders":
         show_orders(chat_id, message_id, user_id)
         return
@@ -563,7 +652,7 @@ def handle_callback(query):
         return
 
     if data == "check_sub":
-        purchases, has_sub, _, _, _ = get_user_info(user_id)
+        purchases, has_sub, _, _, _, _, _ = get_user_info(user_id)
         if has_sub:
             answer_callback(query["id"], t["sub_already"])
             return
@@ -612,15 +701,12 @@ def handle_callback(query):
         stars_to_add = amount if item_type == "stars" else 0
         got_loyalty = add_purchase(buyer_id, stars_to_add, price)
         
-        # Меняем текст сообщения с чеком на "Подтверждено"
         try:
             tg("editMessageCaption", {
-                "chat_id": chat_id, 
-                "message_id": message_id, 
+                "chat_id": chat_id, "message_id": message_id, 
                 "caption": f"✅ Чек подтвержден. Заказ {order_id} выполнен."
             })
-        except:
-            pass
+        except: pass
         
         buyer_lang = get_lang(buyer_id)
         buyer_t = TEXTS[buyer_lang]
@@ -630,6 +716,32 @@ def handle_callback(query):
             send(buyer_id, f"🎉 Оплата подтверждена!\nТовар: {item_name}\nПолучатель: {recipient}\nСпасибо за покупку! 🎄")
             if got_loyalty:
                 send(buyer_id, buyer_t["discount_loyalty"])
+        except: pass
+        return
+
+    if data.startswith("reject:"):
+        if user_id != ADMIN_ID: return
+        order_id = data.split(":", 1)[1]
+        order = db.execute("SELECT buyer, status FROM orders WHERE id = ?", (order_id,)).fetchone()
+        
+        if not order or order[1] != "waiting_check": return
+        
+        buyer_id = order[0]
+        db.execute("UPDATE orders SET status='rejected' WHERE id=?", (order_id,))
+        db.commit()
+        
+        try:
+            tg("editMessageCaption", {
+                "chat_id": chat_id, "message_id": message_id, 
+                "caption": f"❌ Чек отклонен. Заказ {order_id}."
+            })
+        except: pass
+        
+        buyer_lang = get_lang(buyer_id)
+        buyer_t = TEXTS[buyer_lang]
+        
+        try:
+            send(buyer_id, buyer_t["receipt_rejected"])
         except: pass
         return
 
