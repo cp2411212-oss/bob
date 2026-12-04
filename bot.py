@@ -243,10 +243,12 @@ def answer_callback(callback_id, text=""):
     except: pass
 
 def send_receipt_to_admin(photo_id, caption, keyboard=None):
-    params = {"chat_id": ADMIN_ID, "photo": photo_id, "caption": caption}
+    params = {"chat_id": ADMIN_ID, "photo": photo_id, "caption": caption, "parse_mode": "HTML"}
     if keyboard: params["reply_markup"] = keyboard
-    try: return tg("sendPhoto", params)
-    except Exception as e: print(f"Ошибка отправки фото админу: {e}")
+    try: 
+        return tg("sendPhoto", params)
+    except Exception as e: 
+        print(f"Ошибка отправки фото: {e}")
 
 # =========================
 # МЕНЮ
@@ -471,18 +473,22 @@ def handle_message(message):
         keyboard = {"inline_keyboard": [[{"text": "✅ Подтвердить / Confirm", "callback_data": "confirm:" + order_id}]]}
         
         item_name = f"{state['amount']} ⭐" if state["type"] == "stars" else f"Premium ({state['amount']} мес.)"
-        caption = (
-            f"🎄 НОВЫЙ ЗАКАЗ 🎄\n\n"
+        
+        # 1. Отправляем текст заказа отдельно
+        order_text = (
+            f"🎄 <b>НОВЫЙ ЗАКАЗ</b> 🎄\n\n"
             f"🆔 ID: {order_id}\n"
             f"👤 Покупатель: @{username} (ID: {user_id})\n"
             f"🎯 Получатель: {state['recipient']}\n"
             f"🎁 Товар: {item_name}\n"
             f"💰 Скидка: {discount['total']}%\n"
-            f"💵 К оплате: {final_price} ₽\n\n"
-            f"Проверь чек и нажми кнопку."
+            f"💵 К оплате: {final_price} ₽"
         )
+        tg("sendMessage", {"chat_id": ADMIN_ID, "text": order_text, "parse_mode": "HTML"})
         
-        send_receipt_to_admin(photo_id, caption, keyboard)
+        # 2. Отправляем фото чека с кнопкой
+        send_receipt_to_admin(photo_id, "🧾 Чек на проверку", keyboard)
+        
         user_states.pop(user_id, None)
         send(chat_id, t["receipt_ok"])
         return
@@ -606,7 +612,15 @@ def handle_callback(query):
         stars_to_add = amount if item_type == "stars" else 0
         got_loyalty = add_purchase(buyer_id, stars_to_add, price)
         
-        edit(chat_id, message_id, f"✅ Заказ {order_id} подтвержден.")
+        # Меняем текст сообщения с чеком на "Подтверждено"
+        try:
+            tg("editMessageCaption", {
+                "chat_id": chat_id, 
+                "message_id": message_id, 
+                "caption": f"✅ Чек подтвержден. Заказ {order_id} выполнен."
+            })
+        except:
+            pass
         
         buyer_lang = get_lang(buyer_id)
         buyer_t = TEXTS[buyer_lang]
