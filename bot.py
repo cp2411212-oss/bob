@@ -4,16 +4,18 @@ import time
 import sqlite3
 import uuid
 import re
+import html
+import traceback
 import urllib.request
 import urllib.error
 
 # =========================
 # НАСТРОЙКИ
 # =========================
-TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
-ADMIN_ID = 8930073392
+TOKEN = os.getenv("BOT_TOKEN", "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI")
+ADMIN_ID = int(os.getenv("ADMIN_ID", "8930073392"))
 
-CARD_NUMBER = "2202208901932930"
+CARD_NUMBER = 2202208901932930""
 BANK_NAME = "Сбербанк"
 RECIPIENT_NAME = "Александр Т."
 SUPPORT_USERNAME = "@tvorkov"
@@ -22,11 +24,12 @@ CHANNEL_LINK = "https://t.me/piaterockastars"
 API = f"https://api.telegram.org/bot{TOKEN}/"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "shop.db")
-
 BOT_USERNAME = "patarockastars_bot"
 
+promo_attempts = {}
+
 # =========================
-# КАТАЛОГ
+# КАТАЛОГ И ТЕКСТЫ
 # =========================
 CATALOG = {
     "43":      {"id": "43",      "amount": 43,  "price": 77,  "type": "stars"},
@@ -37,26 +40,13 @@ CATALOG = {
     "prem12":  {"id": "prem12",  "amount": 12,  "price": 3300, "type": "premium"},
 }
 
-# =========================
-# ПЕРЕВОДЫ (НОВОГОДНИЙ СТИЛЬ)
-# =========================
 TEXTS = {
     "ru": {
         "welcome": "🎄 **С наступающим Новым Годом!** 🎅\n\n❄️ Добро пожаловать в **Пятёрочка Stars**! ⛄\nВыбирай, что хочешь купить:",
-        "btn_catalog": "🎁 Каталог товаров",
-        "btn_custom": "⭐ Свое кол-во звезд",
-        "btn_repeat": "🔁 Повторить последний заказ",
-        "btn_profile": "👤 Мой профиль",
-        "btn_my_orders": "🧾 Мои заказы",
-        "btn_reviews": "⭐ Отзывы",
-        "btn_rules": "📜 Правила магазина",
-        "btn_support": "🆘 Поддержка",
-        "btn_lang": "🌐 Язык / Language",
-        "btn_back": "⬅️ Назад",
-        "btn_back_menu": "⬅️ Назад в меню",
-        "btn_receipt": "📸 Я оплатил, отправить чек",
-        "btn_subscribe": "📢 Подписаться на канал",
-        "btn_check_sub": "✅ Я подписался",
+        "btn_catalog": "🎁 Каталог товаров", "btn_custom": "⭐ Свое кол-во звезд", "btn_repeat": "🔁 Повторить последний заказ",
+        "btn_profile": "👤 Мой профиль", "btn_my_orders": "🧾 Мои заказы", "btn_reviews": "⭐ Отзывы", "btn_rules": "📜 Правила",
+        "btn_support": "🆘 Поддержка", "btn_lang": "🌐 Язык / Language", "btn_back": "⬅️ Назад", "btn_back_menu": "⬅️ Назад в меню",
+        "btn_receipt": "📸 Я оплатил, отправить чек", "btn_subscribe": "📢 Подписаться на канал", "btn_check_sub": "✅ Я подписался",
         "catalog_title": "🎄 **Пятёрочка Stars** 🎅\n\n🌟 Выбери товар или введи свое количество звезд:",
         "ask_custom_amount": "🔢 Напиши, сколько звезд ты хочешь купить?\n\n(Минимум 43 штуки. Цена: 1.8₽/шт до 100, и 1.6₽/шт от 100) ❄️",
         "invalid_amount": "⚠️ Введи число 43 или больше. Без букв и пробелов.",
@@ -67,55 +57,37 @@ TEXTS = {
         "send_receipt": "📸 Отправь сюда фото (скриншот) чека.",
         "receipt_ok": "✅ Чек отправлен на проверку!\n\n⏳ Заказ в обработке. Пожалуйста, ожидайте до 15 минут. 🎄",
         "receipt_rejected": "❌ Администратор не смог подтвердить оплату.\n\nПожалуйста, отправьте скриншот чека повторно или обратитесь в поддержку: " + SUPPORT_USERNAME,
-        "only_photo": "⚠️ Пожалуйста, отправь именно фото (скриншот).",
-        "already_sent": "⚠️ Ты уже отправил чек! Ожидай проверки.",
-        "choose_lang": "🌐 Выбери язык / Choose language:",
-        "lang_set": "🇷🇺 Язык установлен: Русский",
-        "sub_granted": "🎉 Спасибо за подписку! Тебе начислена скидка 1% на следующую покупку.",
-        "sub_already": "😊 Ты уже подписан и скидка уже активна!",
+        "only_photo": "⚠️ Пожалуйста, отправь именно фото (скриншот).", "already_sent": "⚠️ Ты уже отправил чек! Ожидай проверки.",
+        "choose_lang": "🌐 Выбери язык / Choose language:", "lang_set": "🇷🇺 Язык установлен: Русский",
+        "sub_granted": "🎉 Спасибо за подписку! Тебе начислена скидка 1% на следующую покупку.", "sub_already": "😊 Ты уже подписан и скидка уже активна!",
         "discount_loyalty": "🎁 За каждую 3-ю покупку тебе начислено 5% скидки!",
-        "profile_text": "👤 Твой профиль\n\n🌟 Куплено звезд: {stars}\n💵 Потрачено рублей: {rub}\n🛍 Всего покупок: {purchases}\n\n🎟 Статус промокода: {promo_status}\n\n🔗 **Реферальная система:**\n👥 Твои рефералы: {refs} чел.\n⭐ Баланс реф. звезд: {ref_stars} / 43\n\nТвоя ссылка для приглашения друзей:\n`https://t.me/{bot_name}?start=ref_{user_id}`",
-        "promo_active": "✅ Активен (+3% на 1 покупку)",
-        "promo_inactive": "❌ Не активирован",
-        "ask_promo": "🎟 Напиши промокод в чат:",
-        "promo_invalid": "❌ Такого промокода нет или он уже использован.",
+        "profile_text": "👤 Твой профиль\n\n🌟 Куплено звезд: {stars}\n💵 Потрачено рублей: {rub}\n🛍 Всего покупок: {purchases}\n\n🎟 Статус промокода: {promo_status}\n\n🔗 **Реферальная система:**\n👥 Твои рефералы: {refs} чел.\n⭐ Баланс реф. звезд: {ref_stars} / 43\n\nТвоя ссылка:\n`https://t.me/{bot_name}?start=ref_{user_id}`",
+        "promo_active": "✅ Активен (+3% на 1 покупку)", "promo_inactive": "❌ Не активирован",
+        "ask_promo": "🎟 Напиши промокод в чат:", "promo_invalid": "❌ Такого промокода нет или он уже использован.",
         "promo_success": "✅ Промокод применен! Скидка 3% сгорит после следующей покупки.",
-        "orders_history": "🧾 Твои заказы:\n\n{orders_text}",
-        "orders_empty": "У тебя пока нет заказов.",
+        "promo_limit": "⚠️ Слишком много попыток ввода промокода. Попробуй позже.",
+        "orders_history": "🧾 Твои заказы:\n\n{orders_text}", "orders_empty": "У тебя пока нет заказов.",
         "order_item": "🎁 {item_name} на {recipient}\n💰 {price} ₽ | Статус: {status}\n\n",
-        "status_waiting": "⏳ На проверке",
-        "status_paid": "✅ Выполнен",
-        "status_rejected": "❌ Отклонен",
+        "status_waiting": "⏳ На проверке", "status_paid": "✅ Выполнен", "status_rejected": "❌ Отклонен",
         "ref_new_user": "🎉 Ты пришел по приглашению! Твой друг получит +0.5 ⭐, как только ты подпишешься на канал.",
         "ref_reward": "🎁 Твой друг подписался на канал! Тебе начислено +0.5 ⭐ к реферальному балансу.",
         "ref_goal_reached": "🎉 Поздравляем! Ты накопил 43 реферальные звезды. Они зачислены в твой профиль!",
         "check_sub_ref": "⚠️ Чтобы твой друг получил бонус, подпишись на канал и нажми кнопку ниже:",
-        "rules_text": "📜 **Правила магазина Пятёрочка Stars**\n\n1. **Честность и гарантии:** Мы работаем абсолютно честно! Все заказы выполняются в порядке очереди. Мы не берем деньги за то, что не сможем выдать.\n\n2. **Ночные задержки:** Магазин работает круглосуточно, но в ночное время (с 02:00 до 08:00 МСК) возможны задержки выдачи из-за сна администратора. Пожалуйста, отнеситесь с пониманием.\n\n3. **Бета-тестирование:** Наш бот находится в стадии активного бета-тестирования. Мы постоянно улучшаем систему.\n\n4. **Отмена заказа (Возврат):** В крайних случаях (например, сбой системы, невозможность выдачи товара) администратор оставляет за собой право отменить ваш заказ и вернуть деньги в полном объеме.\n\n5. **Правильные данные:** Убедительно просим внимательно проверять юзернейм получателя перед оплатой. Если вы ошиблись — сразу пишите в поддержку, пока заказ не выполнен.\n\nСпасибо, что выбираете нас! 🎄🎅",
-        "ask_review": "✍️ Напиши свой отзыв о нашем магазине (текстом).",
-        "review_thanks": "🙏 Спасибо за твой отзыв! Нам очень важно твое мнение. Будем ждать тебя снова! 🎄",
+        "rules_text": "📜 **Правила магазина**\n\n1. **Честность:** Работаем честно, не берем деньги за то, что не выдадим.\n2. **Ночные задержки:** С 02:00 до 08:00 МСК возможны задержки (админ спит).\n3. **Бета-тест:** Бот в стадии бета-тестирования.\n4. **Возврат:** В крайних случаях (сбой) админ вернет деньги в полном объеме.\n5. **Внимательность:** Проверяй юзернейм перед оплатой!\n\nСпасибо, что выбираете нас! 🎄🎅",
+        "ask_review": "✍️ Напиши свой отзыв о нашем магазине (текстом).", "review_thanks": "🙏 Спасибо за твой отзыв! Нам очень важно твое мнение. Будем ждать тебя снова! 🎄",
         "reviews_menu_title": "⭐ **Раздел отзывов**\n\nЗдесь ты можешь прочитать отзывы других покупателей или оставить свой.",
-        "btn_read_reviews": "📖 Читать отзывы",
-        "btn_write_review": "✍️ Написать отзыв",
-        "no_reviews": "Пока нет отзывов. Стань первым! 😉",
+        "btn_read_reviews": "📖 Читать отзывы", "btn_write_review": "✍️ Написать отзыв", "no_reviews": "Пока нет отзывов. Стань первым! 😉",
         "reviews_list": "⭐ **Отзывы наших клиентов:**\n\n{reviews_text}",
-        "order_completed_ask_review": "🎉 **Твой заказ выполнен!**\nСпасибо за покупку в Пятёрочка Stars!\n\nПожалуйста, оставь отзыв о нашем сервисе. Нам важно твое мнение! 👇"
+        "order_completed_ask_review": "🎉 **Твой заказ выполнен!**\nСпасибо за покупку в Пятёрочка Stars!\n\nПожалуйста, оставь отзыв о нашем сервисе. Нам важно твое мнение! 👇",
+        "btn_anon_review": "🕵️ Анонимный отзыв", "btn_public_review": "👤 Публичный отзыв", "choose_review_type": "Как ты хочешь оставить отзыв?",
+        "error_restarted": "⚠️ Произошла небольшая ошибка. Я всё исправил и вернул тебя в меню!",
     },
     "en": {
         "welcome": "🎄 **Happy New Year!** 🎅\n\n❄️ Welcome to **Pyaterochka Stars**! ⛄\nChoose what you want to buy:",
-        "btn_catalog": "🎁 Catalog",
-        "btn_custom": "⭐ Custom amount of stars",
-        "btn_repeat": "🔁 Repeat last order",
-        "btn_profile": "👤 My Profile",
-        "btn_my_orders": "🧾 My Orders",
-        "btn_reviews": "⭐ Reviews",
-        "btn_rules": "📜 Store Rules",
-        "btn_support": "🆘 Support",
-        "btn_lang": "🌐 Язык / Language",
-        "btn_back": "⬅️ Back",
-        "btn_back_menu": "⬅️ Back to menu",
-        "btn_receipt": "📸 I paid, send receipt",
-        "btn_subscribe": "📢 Subscribe to channel",
-        "btn_check_sub": "✅ I subscribed",
+        "btn_catalog": "🎁 Catalog", "btn_custom": "⭐ Custom amount of stars", "btn_repeat": "🔁 Repeat last order",
+        "btn_profile": "👤 My Profile", "btn_my_orders": "🧾 My Orders", "btn_reviews": "⭐ Reviews", "btn_rules": "📜 Store Rules",
+        "btn_support": "🆘 Support", "btn_lang": "🌐 Язык / Language", "btn_back": "⬅️ Back", "btn_back_menu": "⬅️ Back to menu",
+        "btn_receipt": "📸 I paid, send receipt", "btn_subscribe": "📢 Subscribe to channel", "btn_check_sub": "✅ I subscribed",
         "catalog_title": "🎄 **Pyaterochka Stars** 🎅\n\n🌟 Choose an item or enter a custom amount:",
         "ask_custom_amount": "🔢 How many stars do you want to buy?\n\n(Min 43. Price: 1.8₽/pc up to 100, and 1.6₽/pc from 100) ❄️",
         "invalid_amount": "⚠️ Enter a number 43 or greater. No letters or spaces.",
@@ -126,93 +98,64 @@ TEXTS = {
         "send_receipt": "📸 Send a photo (screenshot) of the receipt here.",
         "receipt_ok": "✅ Receipt sent for verification!\n\n⏳ Order is processing. Please wait up to 15 minutes. 🎄",
         "receipt_rejected": "❌ Admin could not confirm payment.\n\nPlease send the receipt again or contact support: " + SUPPORT_USERNAME,
-        "only_photo": "⚠️ Please send a photo (screenshot) of the receipt.",
-        "already_sent": "⚠️ You already sent a receipt! Please wait.",
-        "choose_lang": "🌐 Choose language / Выбери язык:",
-        "lang_set": "🇬🇧 Language set: English",
-        "sub_granted": "🎉 Thanks for subscribing! You got 1% discount for your next purchase.",
-        "sub_already": "😊 You're already subscribed and discount is active!",
+        "only_photo": "⚠️ Please send a photo (screenshot) of the receipt.", "already_sent": "⚠️ You already sent a receipt! Please wait.",
+        "choose_lang": "🌐 Choose language / Выбери язык:", "lang_set": "🇬🇧 Language set: English",
+        "sub_granted": "🎉 Thanks for subscribing! You got 1% discount for your next purchase.", "sub_already": "😊 You're already subscribed and discount is active!",
         "discount_loyalty": "🎁 For every 3rd purchase you get 5% discount!",
         "profile_text": "👤 Your Profile\n\n🌟 Stars bought: {stars}\n💵 Rubles spent: {rub}\n🛍 Total purchases: {purchases}\n\n🎟 Promo status: {promo_status}\n\n🔗 **Referral System:**\n👥 Referrals: {refs}\n⭐ Ref stars balance: {ref_stars} / 43\n\nYour invite link:\n`https://t.me/{bot_name}?start=ref_{user_id}`",
-        "promo_active": "✅ Active (+3% for 1 purchase)",
-        "promo_inactive": "❌ Not activated",
-        "ask_promo": "🎟 Enter promo code in chat:",
-        "promo_invalid": "❌ Invalid or used promo code.",
-        "promo_success": "✅ Promo applied! 3% discount will expire after your next purchase.",
-        "orders_history": "🧾 Your orders:\n\n{orders_text}",
-        "orders_empty": "You have no orders yet.",
+        "promo_active": "✅ Active (+3% for 1 purchase)", "promo_inactive": "❌ Not activated",
+        "ask_promo": "🎟 Enter promo code in chat:", "promo_invalid": "❌ Invalid or used promo code.",
+        "promo_success": "✅ Promo applied! 3% discount will expire after your next purchase.", "promo_limit": "⚠️ Too many promo attempts. Try later.",
+        "orders_history": "🧾 Your orders:\n\n{orders_text}", "orders_empty": "You have no orders yet.",
         "order_item": "🎁 {item_name} to {recipient}\n💰 {price} ₽ | Status: {status}\n\n",
-        "status_waiting": "⏳ Pending",
-        "status_paid": "✅ Completed",
-        "status_rejected": "❌ Rejected",
+        "status_waiting": "⏳ Pending", "status_paid": "✅ Completed", "status_rejected": "❌ Rejected",
         "ref_new_user": "🎉 You joined by invitation! Your friend gets +0.5 ⭐ once you subscribe to the channel.",
         "ref_reward": "🎁 Your friend subscribed! +0.5 ⭐ added to your referral balance.",
         "ref_goal_reached": "🎉 Congratulations! You reached 43 referral stars. They are added to your profile!",
         "check_sub_ref": "⚠️ To give your friend the bonus, please subscribe to the channel and click the button below:",
-        "rules_text": "📜 **Pyaterochka Stars Store Rules**\n\n1. **Honesty and Guarantees:** We work absolutely honestly! All orders are fulfilled in order of queue. We don't take money for things we can't deliver.\n\n2. **Night delays:** The store works 24/7, but at night (02:00 to 08:00 MSK) there may be delays due to the admin sleeping. Please be understanding.\n\n3. **Beta testing:** Our bot is in active beta testing. We are constantly improving the system.\n\n4. **Order cancellation (Refund):** In extreme cases (e.g., system failure, inability to deliver the goods), the admin reserves the right to cancel your order and refund the money in full.\n\n5. **Correct data:** Please check the recipient's username carefully before paying. If you made a mistake, contact support immediately before the order is fulfilled.\n\nThank you for choosing us! 🎄🎅",
-        "ask_review": "✍️ Write your review about our store (text).",
-        "review_thanks": "🙏 Thank you for your review! Your opinion is very important to us. We will be waiting for you again! 🎄",
+        "rules_text": "📜 **Pyaterochka Stars Store Rules**\n\n1. **Honesty:** We work honestly, no money for undelivered goods.\n2. **Night delays:** From 02:00 to 08:00 MSK delays are possible.\n3. **Beta testing:** Bot is in beta.\n4. **Refund:** In case of failure, the admin refunds in full.\n5. **Attention:** Check the username before paying!\n\nThank you for choosing us! 🎄🎅",
+        "ask_review": "✍️ Write your review about our store (text).", "review_thanks": "🙏 Thank you for your review! Your opinion is very important to us. We will be waiting for you again! 🎄",
         "reviews_menu_title": "⭐ **Reviews Section**\n\nHere you can read reviews from other customers or leave your own.",
-        "btn_read_reviews": "📖 Read reviews",
-        "btn_write_review": "✍️ Write a review",
-        "no_reviews": "No reviews yet. Be the first! 😉",
+        "btn_read_reviews": "📖 Read reviews", "btn_write_review": "✍️ Write a review", "no_reviews": "No reviews yet. Be the first! 😉",
         "reviews_list": "⭐ **Customer Reviews:**\n\n{reviews_text}",
-        "order_completed_ask_review": "🎉 **Your order is completed!**\nThank you for shopping at Pyaterochka Stars!\n\nPlease leave a review about our service. Your opinion is important to us! 👇"
+        "order_completed_ask_review": "🎉 **Your order is completed!**\nThank you for shopping at Pyaterochka Stars!\n\nPlease leave a review about our service. Your opinion is important to us! 👇",
+        "btn_anon_review": "🕵️ Anonymous review", "btn_public_review": "👤 Public review", "choose_review_type": "How do you want to leave a review?",
+        "error_restarted": "⚠️ A small error occurred. I fixed it and returned you to the menu!",
     }
 }
 
 # =========================
-# БАЗА ДАННЫХ И МИГРАЦИЯ
+# БАЗА ДАННЫХ И САМОВОССТАНОВЛЕНИЕ
 # =========================
-db = sqlite3.connect(DB_PATH, check_same_thread=False)
-db.execute("""
-CREATE TABLE IF NOT EXISTS orders (
-    id TEXT PRIMARY KEY, buyer INTEGER, buyer_username TEXT, recipient TEXT,
-    item_type TEXT, amount INTEGER, price INTEGER, status TEXT, receipt_photo TEXT
-)
-""")
-db.execute("""
-CREATE TABLE IF NOT EXISTS users (
-    user_id INTEGER PRIMARY KEY, lang TEXT
-)
-""")
-db.execute("""
-CREATE TABLE IF NOT EXISTS promo_codes (
-    code TEXT PRIMARY KEY, is_used INTEGER DEFAULT 0
-)
-""")
-db.execute("""
-CREATE TABLE IF NOT EXISTS reviews (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER,
-    username TEXT,
-    text TEXT,
-    date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-)
-""")
+def init_db():
+    try:
+        global db
+        db = sqlite3.connect(DB_PATH, check_same_thread=False)
+        db.execute("CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, buyer INTEGER, buyer_username TEXT, recipient TEXT, item_type TEXT, amount INTEGER, price INTEGER, status TEXT, receipt_photo TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, lang TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS promo_codes (code TEXT PRIMARY KEY, is_used INTEGER DEFAULT 0)")
+        db.execute("CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, text TEXT, is_anon INTEGER DEFAULT 0, date TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+        
+        cols = [
+            ("users", "purchases", "INTEGER DEFAULT 0"),
+            ("users", "has_sub_discount", "INTEGER DEFAULT 0"),
+            ("users", "total_stars", "INTEGER DEFAULT 0"),
+            ("users", "total_spent", "INTEGER DEFAULT 0"),
+            ("users", "promo_discount", "INTEGER DEFAULT 0"),
+            ("users", "referrer_id", "INTEGER DEFAULT NULL"),
+            ("users", "ref_count", "INTEGER DEFAULT 0"),
+            ("users", "ref_stars", "REAL DEFAULT 0"),
+            ("users", "ref_bonus_paid", "INTEGER DEFAULT 0"),
+            ("reviews", "is_anon", "INTEGER DEFAULT 0")
+        ]
+        for table, col, col_type in cols:
+            try: db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_type}")
+            except: pass
+        db.commit()
+    except Exception as e:
+        print(f"Ошибка БД: {e}")
 
-def migrate_db():
-    try: db.execute("ALTER TABLE users ADD COLUMN purchases INTEGER DEFAULT 0")
-    except: pass
-    try: db.execute("ALTER TABLE users ADD COLUMN has_sub_discount INTEGER DEFAULT 0")
-    except: pass
-    try: db.execute("ALTER TABLE users ADD COLUMN total_stars INTEGER DEFAULT 0")
-    except: pass
-    try: db.execute("ALTER TABLE users ADD COLUMN total_spent INTEGER DEFAULT 0")
-    except: pass
-    try: db.execute("ALTER TABLE users ADD COLUMN promo_discount INTEGER DEFAULT 0")
-    except: pass
-    try: db.execute("ALTER TABLE users ADD COLUMN referrer_id INTEGER DEFAULT NULL")
-    except: pass
-    try: db.execute("ALTER TABLE users ADD COLUMN ref_count INTEGER DEFAULT 0")
-    except: pass
-    try: db.execute("ALTER TABLE users ADD COLUMN ref_stars REAL DEFAULT 0")
-    except: pass
-    try: db.execute("ALTER TABLE users ADD COLUMN ref_bonus_paid INTEGER DEFAULT 0")
-    except: pass
-    db.commit()
-
-migrate_db()
+init_db()
 
 user_states = {}
 msg_ids = {}
@@ -250,11 +193,9 @@ def pay_referral_bonus(user_id):
         if ref_stars >= 43:
             db.execute("UPDATE users SET total_stars = total_stars + 43, ref_stars = ref_stars - 43 WHERE user_id = ?", (referrer_id,))
             db.commit()
-            lang = get_lang(referrer_id)
-            send(referrer_id, TEXTS[lang]["ref_goal_reached"])
+            send(referrer_id, TEXTS[get_lang(referrer_id)]["ref_goal_reached"])
         else:
-            lang = get_lang(referrer_id)
-            send(referrer_id, TEXTS[lang]["ref_reward"])
+            send(referrer_id, TEXTS[get_lang(referrer_id)]["ref_reward"])
     except: pass
 
 def add_purchase(user_id, stars, rub):
@@ -262,8 +203,7 @@ def add_purchase(user_id, stars, rub):
         db.execute("UPDATE users SET purchases = purchases + 1, total_stars = total_stars + ?, total_spent = total_spent + ? WHERE user_id = ?", (stars, rub, user_id))
         db.execute("UPDATE users SET promo_discount = 0 WHERE user_id = ?", (user_id,))
         db.commit()
-        purchases = get_user_info(user_id)[0]
-        return purchases > 0 and purchases % 3 == 0
+        return get_user_info(user_id)[0] % 3 == 0
     except: return False
 
 def get_discount(user_id):
@@ -278,11 +218,10 @@ def is_valid_target(target):
     return False
 
 def calculate_star_price(stars_amount):
-    if stars_amount < 100: return round(stars_amount * 1.8)
-    else: return round(stars_amount * 1.6)
+    return round(stars_amount * 1.8) if stars_amount < 100 else round(stars_amount * 1.6)
 
 # =========================
-# TELEGRAM API
+# TELEGRAM API (С ЗАЩИТОЙ)
 # =========================
 def tg(method, params=None):
     data = json.dumps(params or {}).encode("utf-8")
@@ -292,21 +231,32 @@ def tg(method, params=None):
             res = json.loads(resp.read().decode("utf-8"))
         if not res.get("ok"): raise Exception(res.get("description", "Error"))
         return res["result"]
-    except urllib.error.HTTPError as e: raise Exception(e.read().decode("utf-8", errors="replace"))
-    except urllib.error.URLError as e: raise Exception(f"Network error: {e.reason}")
+    except urllib.error.HTTPError as e: 
+        raise Exception(e.read().decode("utf-8", errors="replace"))
+    except urllib.error.URLError as e: 
+        raise Exception(f"Network error: {e.reason}")
 
 def send(chat_id, text, keyboard=None):
-    params = {"chat_id": chat_id, "text": text}
+    params = {"chat_id": chat_id, "text": text, "parse_mode": "Markdown"}
     if keyboard: params["reply_markup"] = keyboard
-    try: return tg("sendMessage", params)
-    except Exception as e: print(f"Send error: {e}")
+    try: 
+        return tg("sendMessage", params)
+    except Exception as e:
+        # Если Markdown сломался (например, из-за странных символов в отзыве), отправляем без него
+        params.pop("parse_mode", None)
+        try: return tg("sendMessage", params)
+        except: pass
 
 def edit(chat_id, message_id, text, keyboard=None):
-    params = {"chat_id": chat_id, "message_id": message_id, "text": text}
+    params = {"chat_id": chat_id, "message_id": message_id, "text": text, "parse_mode": "Markdown"}
     if keyboard: params["reply_markup"] = keyboard
-    try: return tg("editMessageText", params)
+    try: 
+        return tg("editMessageText", params)
     except Exception as e:
-        if "message is not modified" not in str(e): print(f"Edit error: {e}")
+        if "message is not modified" in str(e): return
+        params.pop("parse_mode", None)
+        try: tg("editMessageText", params)
+        except: pass
 
 def answer_callback(callback_id, text=""):
     try: tg("answerCallbackQuery", {"callback_query_id": callback_id, "text": text})
@@ -316,7 +266,7 @@ def send_receipt_to_admin(photo_id, caption, keyboard=None):
     params = {"chat_id": ADMIN_ID, "photo": photo_id, "caption": caption}
     if keyboard: params["reply_markup"] = keyboard
     try: return tg("sendPhoto", params)
-    except Exception as e: print(f"Ошибка отправки фото админу: {e}")
+    except: pass
 
 # =========================
 # МЕНЮ
@@ -324,16 +274,13 @@ def send_receipt_to_admin(photo_id, caption, keyboard=None):
 def main_menu_kb(user_id):
     lang = get_lang(user_id)
     t = TEXTS[lang]
-    
     last_order = db.execute("SELECT item_type, amount, recipient FROM orders WHERE buyer = ? AND status = 'paid' ORDER BY id DESC LIMIT 1", (user_id,)).fetchone()
     
     buttons = [
         [{"text": t["btn_catalog"], "callback_data": "catalog"}],
         [{"text": t["btn_custom"], "callback_data": "custom_stars"}],
     ]
-    
-    if last_order:
-        buttons.append([{"text": t["btn_repeat"], "callback_data": "repeat_last"}])
+    if last_order: buttons.append([{"text": t["btn_repeat"], "callback_data": "repeat_last"}])
 
     buttons.extend([
         [{"text": t["btn_profile"], "callback_data": "profile"}],
@@ -344,7 +291,6 @@ def main_menu_kb(user_id):
         [{"text": t["btn_support"], "url": f"https://t.me/{SUPPORT_USERNAME.replace('@', '')}"}],
         [{"text": t["btn_lang"], "callback_data": "change_lang"}]
     ])
-    
     return {"inline_keyboard": buttons}
 
 def show_main_menu(chat_id, message_id, user_id, notify_loyalty=False):
@@ -366,9 +312,8 @@ def show_catalog(chat_id, message_id, user_id):
         
         if item["type"] == "stars": name = f"❄️ {item['amount']} ⭐ — {price_text}"
         else:
-            months = item["amount"]
-            label = "3 мес." if months == 3 else "1 год"
-            if lang == "en": label = "3 mo." if months == 3 else "1 year"
+            label = "3 мес." if item['amount'] == 3 else "1 год"
+            if lang == "en": label = "3 mo." if item['amount'] == 3 else "1 year"
             name = f"💎 Premium {label} — {price_text}"
         buttons.append([{"text": name, "callback_data": "buy:" + item["id"]}])
     
@@ -383,23 +328,13 @@ def show_profile(chat_id, message_id, user_id):
     purchases, has_sub, stars, rub, promo, refs, ref_stars = get_user_info(user_id)
     
     promo_status = t["promo_active"] if promo > 0 else t["promo_inactive"]
-    text = t["profile_text"].format(
-        stars=stars, rub=rub, purchases=purchases, 
-        promo_status=promo_status, refs=refs, ref_stars=ref_stars,
-        bot_name=BOT_USERNAME, user_id=user_id
-    )
-        
-    keyboard = {"inline_keyboard": [
-        [{"text": t["btn_my_orders"], "callback_data": "my_orders"}],
-        [{"text": "🎟 Ввести промокод", "callback_data": "enter_promo"}],
-        [{"text": t["btn_back_menu"], "callback_data": "main_menu"}]
-    ]}
+    text = t["profile_text"].format(stars=stars, rub=rub, purchases=purchases, promo_status=promo_status, refs=refs, ref_stars=ref_stars, bot_name=BOT_USERNAME, user_id=user_id)
+    keyboard = {"inline_keyboard": [[{"text": t["btn_my_orders"], "callback_data": "my_orders"}], [{"text": "🎟 Ввести промокод", "callback_data": "enter_promo"}], [{"text": t["btn_back_menu"], "callback_data": "main_menu"}]]}
     edit(chat_id, message_id, text, keyboard)
 
 def show_orders(chat_id, message_id, user_id):
     lang = get_lang(user_id)
     t = TEXTS[lang]
-    
     rows = db.execute("SELECT item_type, amount, price, recipient, status FROM orders WHERE buyer = ? ORDER BY id DESC LIMIT 10", (user_id,)).fetchall()
     
     if not rows:
@@ -410,9 +345,7 @@ def show_orders(chat_id, message_id, user_id):
     for r in rows:
         item_type, amount, price, recipient, status = r
         item_name = f"{amount} ⭐" if item_type == "stars" else f"Premium {amount} мес."
-        if status == "paid": status_text = t["status_paid"]
-        elif status == "rejected": status_text = t["status_rejected"]
-        else: status_text = t["status_waiting"]
+        status_text = t["status_paid"] if status == "paid" else (t["status_rejected"] if status == "rejected" else t["status_waiting"])
         orders_text += t["order_item"].format(item_name=item_name, recipient=recipient, price=price, status=status_text)
     
     keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "profile"}]]}
@@ -430,6 +363,9 @@ def handle_message(message):
     lang = get_lang(user_id)
     t = TEXTS[lang]
 
+    safe_text = html.escape(text)
+    safe_username = html.escape(username)
+
     if text.startswith("/start ref_"):
         try:
             referrer_id = int(text.split("_")[1])
@@ -439,10 +375,7 @@ def handle_message(message):
                     db.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
                     db.execute("UPDATE users SET referrer_id = ? WHERE user_id = ?", (referrer_id, user_id))
                     db.commit()
-                    kb = {"inline_keyboard": [
-                        [{"text": t["btn_subscribe"], "url": CHANNEL_LINK}],
-                        [{"text": t["btn_check_sub"], "callback_data": "check_ref_sub"}]
-                    ]}
+                    kb = {"inline_keyboard": [[{"text": t["btn_subscribe"], "url": CHANNEL_LINK}], [{"text": t["btn_check_sub"], "callback_data": "check_ref_sub"}]]}
                     send(chat_id, t["ref_new_user"] + "\n\n" + t["check_sub_ref"], kb)
                     return
         except: pass
@@ -457,12 +390,18 @@ def handle_message(message):
             db.execute("INSERT INTO promo_codes (code) VALUES (?)", (code,))
             db.commit()
             send(chat_id, f"✅ Промокод {code} создан!")
-        except:
-            send(chat_id, "Такой промокод уже существует.")
+        except: send(chat_id, "Такой промокод уже существует.")
         user_states.pop(user_id, None)
         return
 
     if state.get("status") == "user_enter_promo":
+        attempts = promo_attempts.get(user_id, 0)
+        if attempts >= 5:
+            send(chat_id, t["promo_limit"])
+            user_states.pop(user_id, None)
+            return
+        promo_attempts[user_id] = attempts + 1
+
         code = text.strip().upper()
         row = db.execute("SELECT is_used FROM promo_codes WHERE code = ?", (code,)).fetchone()
         
@@ -474,16 +413,18 @@ def handle_message(message):
         db.execute("UPDATE promo_codes SET is_used = 1 WHERE code = ?", (code,))
         db.execute("UPDATE users SET promo_discount = promo_discount + 3 WHERE user_id = ?", (user_id,))
         db.commit()
-        
         send(chat_id, t["promo_success"])
         user_states.pop(user_id, None)
         return
 
     if state.get("status") == "waiting_review":
-        db.execute("INSERT INTO reviews (user_id, username, text) VALUES (?, ?, ?)", (user_id, username, text))
+        is_anon = state.get("is_anon", 0)
+        display_name = "Аноним" if is_anon else f"@{safe_username}"
+        
+        db.execute("INSERT INTO reviews (user_id, username, text, is_anon) VALUES (?, ?, ?, ?)", (user_id, display_name, safe_text, is_anon))
         db.commit()
         
-        review_text = f"⭐ НОВЫЙ ОТЗЫВ ⭐\n\nОт: @{username} (ID: {user_id})\n\nТекст: {text}"
+        review_text = f"⭐ НОВЫЙ ОТЗЫВ ⭐\n\nОт: {display_name} (ID: {user_id})\n\nТекст: {safe_text}"
         send(ADMIN_ID, review_text)
         
         send(chat_id, t["review_thanks"])
@@ -501,10 +442,7 @@ def handle_message(message):
         return
 
     if text == "/admin" and user_id == ADMIN_ID:
-        keyboard = {"inline_keyboard": [
-            [{"text": "➕ Создать промокод", "callback_data": "admin_new_promo"}],
-            [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
-        ]}
+        keyboard = {"inline_keyboard": [[{"text": "➕ Создать промокод", "callback_data": "admin_new_promo"}], [{"text": "⬅️ В меню", "callback_data": "main_menu"}]]}
         send(chat_id, "⚙️ Админ-панель", keyboard)
         return
 
@@ -543,23 +481,13 @@ def handle_message(message):
         final_price = round(base_price * (1 - discount["total"] / 100))
         
         if state["type"] == "stars":
-            pay_text = t["pay_stars"].format(
-                recipient=text, amount=state["amount"], discount=discount["total"],
-                final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER
-            )
+            pay_text = t["pay_stars"].format(recipient=text, amount=state["amount"], discount=discount["total"], final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER)
         else:
-            pay_text = t["pay_prem"].format(
-                recipient=text, months=state["amount"], discount=discount["total"],
-                final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER
-            )
+            pay_text = t["pay_prem"].format(recipient=text, months=state["amount"], discount=discount["total"], final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER)
             
-        keyboard = {"inline_keyboard": [
-            [{"text": t["btn_receipt"], "callback_data": "send_receipt"}],
-            [{"text": t["btn_back"], "callback_data": "catalog"}]
-        ]}
+        keyboard = {"inline_keyboard": [[{"text": t["btn_receipt"], "callback_data": "send_receipt"}], [{"text": t["btn_back"], "callback_data": "catalog"}]]}
         
-        if user_id in msg_ids:
-            edit(chat_id, msg_ids[user_id], pay_text, keyboard)
+        if user_id in msg_ids: edit(chat_id, msg_ids[user_id], pay_text, keyboard)
         else:
             res = send(chat_id, pay_text, keyboard)
             if res: msg_ids[user_id] = res["message_id"]
@@ -581,32 +509,16 @@ def handle_message(message):
         order_id = uuid.uuid4().hex[:8]
         photo_id = message["photo"][-1]["file_id"]
         
-        db.execute("""
-            INSERT INTO orders (id, buyer, buyer_username, recipient, item_type, amount, price, status, receipt_photo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (order_id, user_id, username, state["recipient"], state["type"], state["amount"], final_price, "waiting_check", photo_id))
+        db.execute("INSERT INTO orders (id, buyer, buyer_username, recipient, item_type, amount, price, status, receipt_photo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (order_id, user_id, username, state["recipient"], state["type"], state["amount"], final_price, "waiting_check", photo_id))
         db.commit()
         
-        keyboard = {"inline_keyboard": [
-            [{"text": "✅ Подтвердить оплату", "callback_data": "confirm:" + order_id}],
-            [{"text": "❌ Не удалось подтвердить", "callback_data": "reject:" + order_id}]
-        ]}
-        
+        keyboard = {"inline_keyboard": [[{"text": "✅ Подтвердить оплату", "callback_data": "confirm:" + order_id}], [{"text": "❌ Не удалось подтвердить", "callback_data": "reject:" + order_id}]]}
         item_name = f"{state['amount']} ⭐" if state["type"] == "stars" else f"Premium ({state['amount']} мес.)"
         
-        order_text = (
-            f"🎄 НОВЫЙ ЗАКАЗ 🎄\n\n"
-            f"🆔 ID: {order_id}\n"
-            f"👤 Покупатель: @{username} (ID: {user_id})\n"
-            f"🎯 Получатель: {state['recipient']}\n"
-            f"🎁 Товар: {item_name}\n"
-            f"💰 Скидка: {discount['total']}%\n"
-            f"💵 К оплате: {final_price} ₽"
-        )
+        order_text = f"🎄 НОВЫЙ ЗАКАЗ 🎄\n\n🆔 ID: {order_id}\n👤 Покупатель: @{username} (ID: {user_id})\n🎯 Получатель: {state['recipient']}\n🎁 Товар: {item_name}\n💰 Скидка: {discount['total']}%\n💵 К оплате: {final_price} ₽"
         tg("sendMessage", {"chat_id": ADMIN_ID, "text": order_text})
         
         send_receipt_to_admin(photo_id, "🧾 Чек на проверку", keyboard)
-        
         user_states.pop(user_id, None)
         send(chat_id, t["receipt_ok"])
         return
@@ -650,11 +562,7 @@ def handle_callback(query):
         return
 
     if data == "reviews_menu":
-        keyboard = {"inline_keyboard": [
-            [{"text": t["btn_read_reviews"], "callback_data": "read_reviews"}],
-            [{"text": t["btn_write_review"], "callback_data": "write_review"}],
-            [{"text": t["btn_back_menu"], "callback_data": "main_menu"}]
-        ]}
+        keyboard = {"inline_keyboard": [[{"text": t["btn_read_reviews"], "callback_data": "read_reviews"}], [{"text": t["btn_write_review"], "callback_data": "choose_review_type"}], [{"text": t["btn_back_menu"], "callback_data": "main_menu"}]]}
         edit(chat_id, message_id, t["reviews_menu_title"], keyboard)
         return
 
@@ -665,18 +573,20 @@ def handle_callback(query):
         else:
             text = ""
             for r in rows:
-                text += f"👤 @{r[0]} ({r[2][:10]}):\n{r[1]}\n\n---\n"
+                text += f"👤 {r[0]} ({r[2][:10]}):\n{r[1]}\n\n---\n"
             text = t["reviews_list"].format(reviews_text=text)
             
-        keyboard = {"inline_keyboard": [
-            [{"text": t["btn_write_review"], "callback_data": "write_review"}],
-            [{"text": t["btn_back"], "callback_data": "reviews_menu"}]
-        ]}
+        keyboard = {"inline_keyboard": [[{"text": t["btn_write_review"], "callback_data": "choose_review_type"}], [{"text": t["btn_back"], "callback_data": "reviews_menu"}]]}
         edit(chat_id, message_id, text, keyboard)
         return
-        
-    if data == "write_review":
-        user_states[user_id] = {"status": "waiting_review"}
+
+    if data == "choose_review_type":
+        keyboard = {"inline_keyboard": [[{"text": t["btn_public_review"], "callback_data": "write_public"}], [{"text": t["btn_anon_review"], "callback_data": "write_anon"}], [{"text": t["btn_back"], "callback_data": "reviews_menu"}]]}
+        edit(chat_id, message_id, t["choose_review_type"], keyboard)
+        return
+
+    if data in ("write_public", "write_anon"):
+        user_states[user_id] = {"status": "waiting_review", "is_anon": 1 if data == "write_anon" else 0}
         keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "reviews_menu"}]]}
         edit(chat_id, message_id, t["ask_review"], keyboard)
         return
@@ -716,15 +626,7 @@ def handle_callback(query):
             return
         
         item_type, amount, recipient = last_order
-        
-        user_states[user_id] = {
-            "status": "waiting_username",
-            "item_id": "repeat",
-            "type": item_type,
-            "amount": amount,
-            "price": calculate_star_price(amount) if item_type == "stars" else (1200 if amount == 3 else 3300),
-            "receipt_sent": False
-        }
+        user_states[user_id] = {"status": "waiting_username", "item_id": "repeat", "type": item_type, "amount": amount, "price": calculate_star_price(amount) if item_type == "stars" else (1200 if amount == 3 else 3300), "receipt_sent": False}
         
         state = user_states[user_id]
         state["recipient"] = recipient
@@ -733,41 +635,24 @@ def handle_callback(query):
         discount = get_discount(user_id)
         final_price = round(state["price"] * (1 - discount["total"] / 100))
         
-        if state["type"] == "stars":
-            pay_text = t["pay_stars"].format(
-                recipient=recipient, amount=state["amount"], discount=discount["total"],
-                final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER
-            )
-        else:
-            pay_text = t["pay_prem"].format(
-                recipient=recipient, months=state["amount"], discount=discount["total"],
-                final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER
-            )
+        if state["type"] == "stars": pay_text = t["pay_stars"].format(recipient=recipient, amount=state["amount"], discount=discount["total"], final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER)
+        else: pay_text = t["pay_prem"].format(recipient=recipient, months=state["amount"], discount=discount["total"], final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER)
             
-        keyboard = {"inline_keyboard": [
-            [{"text": t["btn_receipt"], "callback_data": "send_receipt"}],
-            [{"text": t["btn_back"], "callback_data": "catalog"}]
-        ]}
+        keyboard = {"inline_keyboard": [[{"text": t["btn_receipt"], "callback_data": "send_receipt"}], [{"text": t["btn_back"], "callback_data": "catalog"}]]}
         
-        if user_id in msg_ids:
-            edit(chat_id, msg_ids[user_id], f"🔁 Повторяем заказ!\n\n" + pay_text, keyboard)
+        if user_id in msg_ids: edit(chat_id, msg_ids[user_id], f"🔁 Повторяем заказ!\n\n" + pay_text, keyboard)
         else:
             res = send(chat_id, f"🔁 Повторяем заказ!\n\n" + pay_text, keyboard)
             if res: msg_ids[user_id] = res["message_id"]
         return
 
     if data == "change_lang":
-        keyboard = {"inline_keyboard": [
-            [{"text": "🇷🇺 Русский", "callback_data": "set_lang_ru"}],
-            [{"text": "🇬🇧 English", "callback_data": "set_lang_en"}],
-            [{"text": t["btn_back_menu"], "callback_data": "main_menu"}]
-        ]}
+        keyboard = {"inline_keyboard": [[{"text": "🇷🇺 Русский", "callback_data": "set_lang_ru"}], [{"text": "🇬🇧 English", "callback_data": "set_lang_en"}], [{"text": t["btn_back_menu"], "callback_data": "main_menu"}]]}
         edit(chat_id, message_id, t["choose_lang"], keyboard)
         return
 
     if data.startswith("set_lang_"):
-        new_lang = data.split("_")[-1]
-        set_lang(user_id, new_lang)
+        set_lang(user_id, data.split("_")[-1])
         show_main_menu(chat_id, message_id, user_id)
         return
 
@@ -787,21 +672,13 @@ def handle_callback(query):
         item = CATALOG.get(item_id)
         if not item: return
 
-        user_states[user_id] = {
-            "status": "waiting_username",
-            "item_id": item_id,
-            "type": item["type"],
-            "amount": item["amount"],
-            "price": item["price"],
-            "receipt_sent": False
-        }
+        user_states[user_id] = {"status": "waiting_username", "item_id": item_id, "type": item["type"], "amount": item["amount"], "price": item["price"], "receipt_sent": False}
         keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "catalog"}]]}
         edit(chat_id, message_id, t["ask_username"], keyboard)
         return
 
     if data == "send_receipt":
-        if state.get("status") != "awaiting_payment":
-            return
+        if state.get("status") != "awaiting_payment": return
         state["status"] = "waiting_receipt"
         user_states[user_id] = state
         send(chat_id, t["send_receipt"])
@@ -811,7 +688,6 @@ def handle_callback(query):
         if user_id != ADMIN_ID: return
         order_id = data.split(":", 1)[1]
         order = db.execute("SELECT buyer, amount, recipient, item_type, price, status FROM orders WHERE id = ?", (order_id,)).fetchone()
-        
         if not order or order[5] != "waiting_check": return
             
         buyer_id, amount, recipient, item_type, price, _ = order
@@ -821,8 +697,16 @@ def handle_callback(query):
         stars_to_add = amount if item_type == "stars" else 0
         got_loyalty = add_purchase(buyer_id, stars_to_add, price)
         
-        try:
-            tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"✅ Чек подтвержден. Заказ {order_id} выполнен."})
+        clean_username = recipient.replace("@", "")
+        if item_type == "stars":
+            fragment_link = f"https://fragment.com/stars/buy?recipient=@{clean_username}&quantity={amount}"
+            caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{user_id}\n🎯 Получатель: {recipient}\n🌟 Количество: {amount} ⭐\n\n👇 **Ссылка для выдачи:**\n{fragment_link}"
+            kb = {"inline_keyboard": [[{"text": "🛒 Купить на Fragment", "url": fragment_link}], [{"text": "✅ Отметить как выданное", "callback_data": f"delivered:{order_id}"}]]}
+        else:
+            caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{user_id}\n🎯 Получатель: {recipient}\n💎 Premium: {amount} мес.\n\n⚠️ Выдай вручную."
+            kb = {"inline_keyboard": [[{"text": "✅ Отметить как выданное", "callback_data": f"delivered:{order_id}"}]]}
+
+        try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": caption_text, "reply_markup": kb})
         except: pass
         
         buyer_lang = get_lang(buyer_id)
@@ -830,14 +714,18 @@ def handle_callback(query):
         item_name = f"{amount} ⭐" if item_type == "stars" else f"Telegram Premium ({amount} мес.)"
         
         try:
-            # Отправляем сообщение об успехе и ПРОСИМ ОТЗЫВ
-            msg = f"🎉 Оплата подтверждена!\nТовар: {item_name}\nПолучатель: {recipient}\n\n"
+            msg = f"🎉 Оплата подтверждена!\nТовар: {item_name}\nПолучатель: {recipient}\n\n⏳ Звезды будут зачислены в ближайшее время (до 5 минут). Спасибо за покупку! 🎄\n\n"
             msg += buyer_t["order_completed_ask_review"]
-            
-            kb = {"inline_keyboard": [[{"text": "✍️ Оставить отзыв", "callback_data": "write_review"}]]}
-            send(buyer_id, msg, kb)
-            
+            kb_buyer = {"inline_keyboard": [[{"text": "✍️ Оставить отзыв", "callback_data": "choose_review_type"}]]}
+            send(buyer_id, msg, kb_buyer)
             if got_loyalty: send(buyer_id, buyer_t["discount_loyalty"])
+        except: pass
+        return
+
+    if data.startswith("delivered:"):
+        if user_id != ADMIN_ID: return
+        order_id = data.split(":", 1)[1]
+        try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"✅ Заказ {order_id} успешно выдан клиенту!"})
         except: pass
         return
 
@@ -845,27 +733,18 @@ def handle_callback(query):
         if user_id != ADMIN_ID: return
         order_id = data.split(":", 1)[1]
         order = db.execute("SELECT buyer, status FROM orders WHERE id = ?", (order_id,)).fetchone()
-        
         if not order or order[1] != "waiting_check": return
         
         buyer_id = order[0]
         db.execute("UPDATE orders SET status='rejected' WHERE id=?", (order_id,))
         db.commit()
-        
-        try:
-            tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"❌ Чек отклонен. Заказ {order_id}."})
+        try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"❌ Чек отклонен. Заказ {order_id}."})
         except: pass
-        
-        buyer_lang = get_lang(buyer_id)
-        buyer_t = TEXTS[buyer_lang]
-        
-        try:
-            send(buyer_id, buyer_t["receipt_rejected"])
-        except: pass
+        send(buyer_id, TEXTS[get_lang(buyer_id)]["receipt_rejected"])
         return
 
 # =========================
-# ЗАПУСК
+# САМОВОССТАНОВЛЕНИЕ И ЗАПУСК
 # =========================
 def main():
     print("Бот запускается...")
@@ -885,13 +764,28 @@ def main():
             updates = tg("getUpdates", params)
             for update in updates:
                 offset = update["update_id"] + 1
-                if "message" in update: handle_message(update["message"])
-                elif "callback_query" in update: handle_callback(update["callback_query"])
+                try:
+                    if "message" in update: handle_message(update["message"])
+                    elif "callback_query" in update: handle_callback(update["callback_query"])
+                except Exception as inner_e:
+                    # ЛОКАЛЬНОЕ САМОВОССТАНОВЛЕНИЕ
+                    print(f"Ошибка в обработке сообщения: {inner_e}")
+                    user_id = update.get("message", {}).get("from", {}).get("id") or update.get("callback_query", {}).get("from", {}).get("id")
+                    if user_id:
+                        user_states.pop(user_id, None)
+                        try: send(user_id, TEXTS["ru"]["error_restarted"])
+                        except: pass
                     
+                    # Отправляем ошибку админу
+                    try:
+                        error_trace = traceback.format_exc()
+                        send(ADMIN_ID, f"⚠️ **ОШИБКА В БОТЕ**\n\n{error_trace[-1000:]}")
+                    except: pass
+
         except KeyboardInterrupt:
             break
         except Exception as error:
-            print("Ошибка:", error)
+            print("Глобальная ошибка:", error)
             time.sleep(3)
 
 if __name__ == "__main__":
