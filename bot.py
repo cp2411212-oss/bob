@@ -24,9 +24,13 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "shop.db")
 
 # =========================
-# КАТАЛОГ (Премиум)
+# КАТАЛОГ
 # =========================
 CATALOG = {
+    "43":      {"id": "43",      "amount": 43,  "price": 77,  "type": "stars"},
+    "75":      {"id": "75",      "amount": 75,  "price": 130, "type": "stars"},
+    "150":     {"id": "150",     "amount": 150, "price": 220, "type": "stars"},
+    "200":     {"id": "200",     "amount": 200, "price": 320, "type": "stars"},
     "prem3":   {"id": "prem3",   "amount": 3,   "price": 1200, "type": "premium"},
     "prem12":  {"id": "prem12",  "amount": 12,  "price": 3300, "type": "premium"},
 }
@@ -39,9 +43,12 @@ TEXTS = {
         "welcome": "🎄 С наступающим Новым Годом! 🎅\n\nДобро пожаловать в Пятёрочка Stars! ❄️\nВыбирай, что хочешь купить:",
         "btn_catalog": "🎁 Каталог товаров",
         "btn_custom": "⭐ Свое кол-во звезд",
+        "btn_profile": "👤 Мой профиль",
+        "btn_my_orders": "🧾 Мои заказы",
         "btn_support": "🆘 Поддержка",
         "btn_lang": "🌐 Язык / Language",
-        "btn_back": "⬅️ Назад в меню",
+        "btn_back": "⬅️ Назад",
+        "btn_back_menu": "⬅️ Назад в меню",
         "btn_receipt": "📸 Я оплатил, отправить чек",
         "btn_subscribe": "📢 Подписаться на канал (скидка 1%)",
         "btn_check_sub": "✅ Я подписался",
@@ -61,14 +68,28 @@ TEXTS = {
         "sub_granted": "🎉 Спасибо за подписку! Тебе начислена скидка 1% на следующую покупку.",
         "sub_already": "😊 Ты уже подписан и скидка уже активна!",
         "discount_loyalty": "🎁 За каждую 3-ю покупку тебе начислено 5% скидки!",
+        "profile_text": "👤 Твой профиль\n\n🌟 Куплено звезд: {stars}\n💵 Потрачено рублей: {rub}\n🛍 Всего покупок: {purchases}\n\n🎟 Статус промокода: {promo_status}",
+        "promo_active": "✅ Активен (+3% на 1 покупку)",
+        "promo_inactive": "❌ Не активирован",
+        "ask_promo": "🎟 Напиши промокод в чат:",
+        "promo_invalid": "❌ Такого промокода нет или он уже использован.",
+        "promo_success": "✅ Промокод применен! Скидка 3% сгорит после следующей покупки.",
+        "orders_history": "🧾 Твои заказы:\n\n{orders_text}",
+        "orders_empty": "У тебя пока нет заказов.",
+        "order_item": "🎁 {item_name} на {recipient}\n💰 {price} ₽ | Статус: {status}\n\n",
+        "status_waiting": "⏳ На проверке",
+        "status_paid": "✅ Выполнен",
     },
     "en": {
         "welcome": "🎄 Happy New Year! 🎅\n\nWelcome to Pyaterochka Stars! ❄️\nChoose what you want to buy:",
         "btn_catalog": "🎁 Catalog",
         "btn_custom": "⭐ Custom amount of stars",
+        "btn_profile": "👤 My Profile",
+        "btn_my_orders": "🧾 My Orders",
         "btn_support": "🆘 Support",
         "btn_lang": "🌐 Язык / Language",
-        "btn_back": "⬅️ Back to menu",
+        "btn_back": "⬅️ Back",
+        "btn_back_menu": "⬅️ Back to menu",
         "btn_receipt": "📸 I paid, send receipt",
         "btn_subscribe": "📢 Subscribe to channel (1% off)",
         "btn_check_sub": "✅ I subscribed",
@@ -88,6 +109,17 @@ TEXTS = {
         "sub_granted": "🎉 Thanks for subscribing! You got 1% discount for your next purchase.",
         "sub_already": "😊 You're already subscribed and discount is active!",
         "discount_loyalty": "🎁 For every 3rd purchase you get 5% discount!",
+        "profile_text": "👤 Your Profile\n\n🌟 Stars bought: {stars}\n💵 Rubles spent: {rub}\n🛍 Total purchases: {purchases}\n\n🎟 Promo status: {promo_status}",
+        "promo_active": "✅ Active (+3% for 1 purchase)",
+        "promo_inactive": "❌ Not activated",
+        "ask_promo": "🎟 Enter promo code in chat:",
+        "promo_invalid": "❌ Invalid or used promo code.",
+        "promo_success": "✅ Promo applied! 3% discount will expire after your next purchase.",
+        "orders_history": "🧾 Your orders:\n\n{orders_text}",
+        "orders_empty": "You have no orders yet.",
+        "order_item": "🎁 {item_name} to {recipient}\n💰 {price} ₽ | Status: {status}\n\n",
+        "status_waiting": "⏳ Pending",
+        "status_paid": "✅ Completed",
     }
 }
 
@@ -106,11 +138,22 @@ CREATE TABLE IF NOT EXISTS users (
     user_id INTEGER PRIMARY KEY, lang TEXT
 )
 """)
+db.execute("""
+CREATE TABLE IF NOT EXISTS promo_codes (
+    code TEXT PRIMARY KEY, is_used INTEGER DEFAULT 0
+)
+""")
 
 def migrate_db():
     try: db.execute("ALTER TABLE users ADD COLUMN purchases INTEGER DEFAULT 0")
     except: pass
     try: db.execute("ALTER TABLE users ADD COLUMN has_sub_discount INTEGER DEFAULT 0")
+    except: pass
+    try: db.execute("ALTER TABLE users ADD COLUMN total_stars INTEGER DEFAULT 0")
+    except: pass
+    try: db.execute("ALTER TABLE users ADD COLUMN total_spent INTEGER DEFAULT 0")
+    except: pass
+    try: db.execute("ALTER TABLE users ADD COLUMN promo_discount INTEGER DEFAULT 0")
     except: pass
     db.commit()
 
@@ -134,24 +177,26 @@ def set_lang(user_id, lang):
 
 def get_user_info(user_id):
     try:
-        row = db.execute("SELECT purchases, has_sub_discount FROM users WHERE user_id = ?", (user_id,)).fetchone()
-        return row if row else (0, 0)
-    except: return (0, 0)
+        db.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
+        db.commit()
+        row = db.execute("SELECT purchases, has_sub_discount, total_stars, total_spent, promo_discount FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        return row if row else (0, 0, 0, 0, 0)
+    except: return (0, 0, 0, 0, 0)
 
-def add_purchase(user_id):
+def add_purchase(user_id, stars, rub):
     try:
-        db.execute("INSERT OR IGNORE INTO users (user_id, purchases) VALUES (?, 0)", (user_id,))
-        db.execute("UPDATE users SET purchases = purchases + 1 WHERE user_id = ?", (user_id,))
+        db.execute("UPDATE users SET purchases = purchases + 1, total_stars = total_stars + ?, total_spent = total_spent + ? WHERE user_id = ?", (stars, rub, user_id))
+        db.execute("UPDATE users SET promo_discount = 0 WHERE user_id = ?", (user_id,))
         db.commit()
         purchases = get_user_info(user_id)[0]
         return purchases > 0 and purchases % 3 == 0
     except: return False
 
 def get_discount(user_id):
-    purchases, has_sub = get_user_info(user_id)
+    purchases, has_sub, _, _, promo_disc = get_user_info(user_id)
     loyalty_active = 5 if (purchases + 1) % 3 == 0 else 0
     sub = 1 if has_sub else 0
-    return {"loyalty": loyalty_active, "sub": sub, "total": loyalty_active + sub}
+    return {"loyalty": loyalty_active, "sub": sub, "promo": promo_disc, "total": loyalty_active + sub + promo_disc}
 
 def is_valid_target(target):
     if target.isdigit(): return True
@@ -159,7 +204,6 @@ def is_valid_target(target):
     return False
 
 def calculate_star_price(stars_amount):
-    """Считает базовую цену без скидок"""
     if stars_amount < 100:
         return round(stars_amount * 1.8)
     else:
@@ -202,28 +246,30 @@ def send_receipt_to_admin(photo_id, caption, keyboard=None):
     params = {"chat_id": ADMIN_ID, "photo": photo_id, "caption": caption}
     if keyboard: params["reply_markup"] = keyboard
     try: return tg("sendPhoto", params)
-    except Exception as e: print(f"Критическая ошибка отправки фото админу: {e}")
+    except Exception as e: print(f"Ошибка отправки фото админу: {e}")
 
 # =========================
 # МЕНЮ
 # =========================
-def show_main_menu(chat_id, message_id, user_id, notify_loyalty=False):
+def main_menu_kb(user_id):
     lang = get_lang(user_id)
     t = TEXTS[lang]
-    keyboard = {"inline_keyboard": [
-        [{"text": t["btn_custom"], "callback_data": "custom_stars"}],
+    return {"inline_keyboard": [
         [{"text": t["btn_catalog"], "callback_data": "catalog"}],
+        [{"text": t["btn_custom"], "callback_data": "custom_stars"}],
+        [{"text": t["btn_profile"], "callback_data": "profile"}],
         [{"text": t["btn_subscribe"], "url": CHANNEL_LINK}],
         [{"text": t["btn_check_sub"], "callback_data": "check_sub"}],
         [{"text": t["btn_support"], "url": f"https://t.me/{SUPPORT_USERNAME.replace('@', '')}"}],
         [{"text": t["btn_lang"], "callback_data": "change_lang"}]
     ]}
-    
+
+def show_main_menu(chat_id, message_id, user_id, notify_loyalty=False):
+    lang = get_lang(user_id)
+    t = TEXTS[lang]
     text = t["welcome"]
-    if notify_loyalty:
-        text = f"{t['discount_loyalty']}\n\n" + text
-    
-    edit(chat_id, message_id, text, keyboard)
+    if notify_loyalty: text = f"{t['discount_loyalty']}\n\n" + text
+    edit(chat_id, message_id, text, main_menu_kb(user_id))
 
 def show_catalog(chat_id, message_id, user_id):
     lang = get_lang(user_id)
@@ -235,16 +281,54 @@ def show_catalog(chat_id, message_id, user_id):
         final_price = round(item["price"] * (1 - discount["total"] / 100))
         price_text = f"~{item['price']}~ {final_price} ₽" if discount["total"] > 0 else f"{item['price']} ₽"
         
-        months = item["amount"]
-        label = "3 мес." if months == 3 else "1 год"
-        if lang == "en": label = "3 mo." if months == 3 else "1 year"
-        name = f"💎 Premium {label} — {price_text}"
+        if item["type"] == "stars":
+            name = f"❄️ {item['amount']} ⭐ — {price_text}"
+        else:
+            months = item["amount"]
+            label = "3 мес." if months == 3 else "1 год"
+            if lang == "en": label = "3 mo." if months == 3 else "1 year"
+            name = f"💎 Premium {label} — {price_text}"
         buttons.append([{"text": name, "callback_data": "buy:" + item["id"]}])
     
-    buttons.append([{"text": t["btn_back"], "callback_data": "main_menu"}])
+    buttons.append([{"text": t["btn_back_menu"], "callback_data": "main_menu"}])
     cat_text = t["catalog_title"]
     if discount["total"] > 0: cat_text += f"\n\nТвоя скидка: {discount['total']}%"
     edit(chat_id, message_id, cat_text, {"inline_keyboard": buttons})
+
+def show_profile(chat_id, message_id, user_id):
+    lang = get_lang(user_id)
+    t = TEXTS[lang]
+    purchases, has_sub, stars, rub, promo = get_user_info(user_id)
+    
+    promo_status = t["promo_active"] if promo > 0 else t["promo_inactive"]
+    text = t["profile_text"].format(stars=stars, rub=rub, purchases=purchases, promo_status=promo_status)
+        
+    keyboard = {"inline_keyboard": [
+        [{"text": t["btn_my_orders"], "callback_data": "my_orders"}],
+        [{"text": "🎟 Ввести промокод", "callback_data": "enter_promo"}],
+        [{"text": t["btn_back_menu"], "callback_data": "main_menu"}]
+    ]}
+    edit(chat_id, message_id, text, keyboard)
+
+def show_orders(chat_id, message_id, user_id):
+    lang = get_lang(user_id)
+    t = TEXTS[lang]
+    
+    rows = db.execute("SELECT item_type, amount, price, recipient, status FROM orders WHERE buyer = ? ORDER BY id DESC LIMIT 10", (user_id,)).fetchall()
+    
+    if not rows:
+        edit(chat_id, message_id, t["orders_empty"], {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "profile"}]]})
+        return
+        
+    orders_text = ""
+    for r in rows:
+        item_type, amount, price, recipient, status = r
+        item_name = f"{amount} ⭐" if item_type == "stars" else f"Premium {amount} мес."
+        status_text = t["status_paid"] if status == "paid" else t["status_waiting"]
+        orders_text += t["order_item"].format(item_name=item_name, recipient=recipient, price=price, status=status_text)
+    
+    keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "profile"}]]}
+    edit(chat_id, message_id, t["orders_history"].format(orders_text=orders_text), keyboard)
 
 # =========================
 # ОБРАБОТКА СООБЩЕНИЙ
@@ -258,29 +342,60 @@ def handle_message(message):
     lang = get_lang(user_id)
     t = TEXTS[lang]
 
+    if state.get("status") == "admin_create_promo" and user_id == ADMIN_ID:
+        code = text.strip().upper()
+        if len(code) < 3:
+            send(chat_id, "Слишком короткий промокод.")
+            return
+        try:
+            db.execute("INSERT INTO promo_codes (code) VALUES (?)", (code,))
+            db.commit()
+            send(chat_id, f"✅ Промокод {code} создан!")
+        except:
+            send(chat_id, "Такой промокод уже существует.")
+        user_states.pop(user_id, None)
+        return
+
+    if state.get("status") == "user_enter_promo":
+        code = text.strip().upper()
+        row = db.execute("SELECT is_used FROM promo_codes WHERE code = ?", (code,)).fetchone()
+        
+        if not row or row[0] == 1:
+            send(chat_id, t["promo_invalid"])
+            user_states.pop(user_id, None)
+            return
+            
+        db.execute("UPDATE promo_codes SET is_used = 1 WHERE code = ?", (code,))
+        db.execute("UPDATE users SET promo_discount = promo_discount + 3 WHERE user_id = ?", (user_id,))
+        db.commit()
+        
+        send(chat_id, t["promo_success"])
+        user_states.pop(user_id, None)
+        return
+
     if text == "/start":
         user_states.pop(user_id, None)
         db.execute("INSERT OR IGNORE INTO users (user_id, lang) VALUES (?, ?)", (user_id, "ru"))
         db.commit()
-        
-        keyboard = {"inline_keyboard": [
-            [{"text": t["btn_custom"], "callback_data": "custom_stars"}],
-            [{"text": t["btn_catalog"], "callback_data": "catalog"}],
-            [{"text": t["btn_subscribe"], "url": CHANNEL_LINK}],
-            [{"text": t["btn_check_sub"], "callback_data": "check_sub"}],
-            [{"text": t["btn_support"], "url": f"https://t.me/{SUPPORT_USERNAME.replace('@', '')}"}],
-            [{"text": t["btn_lang"], "callback_data": "change_lang"}]
-        ]}
-        res = send(chat_id, t["welcome"], keyboard)
+        res = send(chat_id, t["welcome"], main_menu_kb(user_id))
         if res: msg_ids[user_id] = res["message_id"]
+        return
+
+    if text == "/admin" and user_id == ADMIN_ID:
+        keyboard = {"inline_keyboard": [
+            [{"text": "➕ Создать промокод", "callback_data": "admin_new_promo"}],
+            [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
+        ]}
+        send(chat_id, "⚙️ Админ-панель", keyboard)
         return
 
     if text == "/cancel":
         user_states.pop(user_id, None)
-        send(chat_id, "❌ Отменено / Canceled")
+        send(chat_id, "❌ Отменено. Возврат в меню.")
+        res = send(chat_id, t["welcome"], main_menu_kb(user_id))
+        if res: msg_ids[user_id] = res["message_id"]
         return
 
-    # 1. Ввод количества звезд
     if state.get("status") == "waiting_custom_amount":
         if not text.isdigit() or int(text) < 43:
             send(chat_id, t["invalid_amount"])
@@ -292,11 +407,9 @@ def handle_message(message):
         state["type"] = "stars"
         state["status"] = "waiting_username"
         user_states[user_id] = state
-        
         edit(chat_id, msg_ids.get(user_id), t["ask_username"])
         return
 
-    # 2. Ввод юзернейма
     if state.get("status") == "waiting_username":
         if not is_valid_target(text):
             send(chat_id, t["invalid_user"])
@@ -321,7 +434,10 @@ def handle_message(message):
                 final_price=final_price, bank=BANK_NAME, name=RECIPIENT_NAME, card=CARD_NUMBER
             )
             
-        keyboard = {"inline_keyboard": [[{"text": t["btn_receipt"], "callback_data": "send_receipt"}]]}
+        keyboard = {"inline_keyboard": [
+            [{"text": t["btn_receipt"], "callback_data": "send_receipt"}],
+            [{"text": t["btn_back"], "callback_data": "catalog"}]
+        ]}
         
         if user_id in msg_ids:
             edit(chat_id, msg_ids[user_id], pay_text, keyboard)
@@ -330,7 +446,6 @@ def handle_message(message):
             if res: msg_ids[user_id] = res["message_id"]
         return
 
-    # 3. Прием чека
     if state.get("status") == "waiting_receipt":
         if not message.get("photo"):
             send(chat_id, t["only_photo"])
@@ -398,16 +513,39 @@ def handle_callback(query):
         show_catalog(chat_id, message_id, user_id)
         return
 
+    if data == "profile":
+        user_states.pop(user_id, None)
+        show_profile(chat_id, message_id, user_id)
+        return
+
+    if data == "my_orders":
+        show_orders(chat_id, message_id, user_id)
+        return
+        
+    if data == "enter_promo":
+        user_states[user_id] = {"status": "user_enter_promo"}
+        keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "profile"}]]}
+        edit(chat_id, message_id, t["ask_promo"], keyboard)
+        return
+
+    if data == "admin_new_promo":
+        if user_id != ADMIN_ID: return
+        user_states[user_id] = {"status": "admin_create_promo"}
+        keyboard = {"inline_keyboard": [[{"text": t["btn_back_menu"], "callback_data": "main_menu"}]]}
+        send(chat_id, "Введи текст нового промокода (например, NY2025):", keyboard)
+        return
+
     if data == "custom_stars":
         user_states[user_id] = {"status": "waiting_custom_amount", "receipt_sent": False}
-        edit(chat_id, message_id, t["ask_custom_amount"])
+        keyboard = {"inline_keyboard": [[{"text": t["btn_back_menu"], "callback_data": "main_menu"}]]}
+        edit(chat_id, message_id, t["ask_custom_amount"], keyboard)
         return
 
     if data == "change_lang":
         keyboard = {"inline_keyboard": [
             [{"text": "🇷🇺 Русский", "callback_data": "set_lang_ru"}],
             [{"text": "🇬🇧 English", "callback_data": "set_lang_en"}],
-            [{"text": t["btn_back"], "callback_data": "main_menu"}]
+            [{"text": t["btn_back_menu"], "callback_data": "main_menu"}]
         ]}
         edit(chat_id, message_id, t["choose_lang"], keyboard)
         return
@@ -419,7 +557,7 @@ def handle_callback(query):
         return
 
     if data == "check_sub":
-        purchases, has_sub = get_user_info(user_id)
+        purchases, has_sub, _, _, _ = get_user_info(user_id)
         if has_sub:
             answer_callback(query["id"], t["sub_already"])
             return
@@ -442,7 +580,8 @@ def handle_callback(query):
             "price": item["price"],
             "receipt_sent": False
         }
-        edit(chat_id, message_id, t["ask_username"])
+        keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "catalog"}]]}
+        edit(chat_id, message_id, t["ask_username"], keyboard)
         return
 
     if data == "send_receipt":
@@ -456,15 +595,17 @@ def handle_callback(query):
     if data.startswith("confirm:"):
         if user_id != ADMIN_ID: return
         order_id = data.split(":", 1)[1]
-        order = db.execute("SELECT buyer, amount, recipient, item_type, status FROM orders WHERE id = ?", (order_id,)).fetchone()
+        order = db.execute("SELECT buyer, amount, recipient, item_type, price, status FROM orders WHERE id = ?", (order_id,)).fetchone()
         
-        if not order or order[4] != "waiting_check": return
+        if not order or order[5] != "waiting_check": return
             
-        buyer_id, amount, recipient, item_type, _ = order
+        buyer_id, amount, recipient, item_type, price, _ = order
         db.execute("UPDATE orders SET status='paid' WHERE id=?", (order_id,))
         db.commit()
         
-        got_loyalty = add_purchase(buyer_id)
+        stars_to_add = amount if item_type == "stars" else 0
+        got_loyalty = add_purchase(buyer_id, stars_to_add, price)
+        
         edit(chat_id, message_id, f"✅ Заказ {order_id} подтвержден.")
         
         buyer_lang = get_lang(buyer_id)
@@ -499,15 +640,4 @@ def main():
             updates = tg("getUpdates", params)
             for update in updates:
                 offset = update["update_id"] + 1
-                if "message" in update:
-                    handle_message(update["message"])
-                elif "callback_query" in update:
-                    handle_callback(update["callback_query"])
-        except KeyboardInterrupt:
-            break
-        except Exception as error:
-            print("Ошибка:", error)
-            time.sleep(3)
-
-if __name__ == "__main__":
-    main()
+                if "message" in update
