@@ -15,7 +15,7 @@ ADMIN_ID = 8930073392
 # ⚠️ РЕКВИЗИТЫ ДЛЯ ОПЛАТЫ
 CARD_NUMBER = "2202208901932930"   # Номер твоей карты (можно с пробелами)
 BANK_NAME = "Сбер"                  # Название банка
-RECIPIENT_NAME = "Александр Т."            # Имя получателя перевода
+RECIPIENT_NAME = "Александр"            # Имя получателя перевода
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
