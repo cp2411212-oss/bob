@@ -12,15 +12,17 @@ import urllib.error
 TOKEN = "9258507053:AAHbbyfE95qcQ9p0feYIcIqkRBsrvnfx8h8"
 ADMIN_ID = 8930073392
 
-# ⚠️ ВСТАВЬ СЮДА ТВОЮ ССЫЛКУ НА ОПЛАТУ (СБП, карта, крипта и т.д.)
-PAYMENT_LINK = 2202208901932930 номер карты 
+# ⚠️ РЕКВИЗИТЫ ДЛЯ ОПЛАТЫ
+CARD_NUMBER = "2202208901932930"   # Номер твоей карты (можно с пробелами)
+BANK_NAME = "Сбер"                  # Название банка
+RECIPIENT_NAME = "Александр Т."            # Имя получателя перевода
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "shop.db")
 
 # =========================
-# КАТАЛОГ ЗВЕЗД (ТВОИ ЦЕНЫ)
+# КАТАЛОГ ЗВЕЗД
 # =========================
 CATALOG = {
     "50":  {"id": "50",  "amount": 50,  "price": 77},
@@ -135,8 +137,8 @@ def handle_message(message):
         send(
             chat_id,
             "Добро пожаловать в магазин Telegram Stars!\n\n"
-            "Выбирай количество и оплачивай.\n"
-            "После оплаты пришли скриншот чека.",
+            "Выбирай количество, переводи оплату по номеру карты "
+            "и присылай чек.",
             keyboard
         )
         return
@@ -146,7 +148,7 @@ def handle_message(message):
         send(chat_id, "Действие отменено.")
         return
 
-    # Если ждем чек
+    # Если пользователь прислал чек (фото)
     if user_id in user_states and user_states[user_id].get("status") == "waiting_receipt":
         if not message.get("photo"):
             send(chat_id, "Пожалуйста, отправь именно фото (скриншот) чека.")
@@ -170,8 +172,10 @@ def handle_message(message):
             }]]
         }
         
+        # Пересылаем чек админу
         forward_message(ADMIN_ID, user_id, message["message_id"])
         
+        # Отправляем карточку заказа админу
         send(
             ADMIN_ID,
             f"🧾 НОВЫЙ ЧЕК НА ПРОВЕРКУ\n\n"
@@ -201,6 +205,7 @@ def handle_callback(query):
         show_catalog(chat_id)
         return
 
+    # Нажатие на товар
     if data.startswith("buy:"):
         item_id = data.split(":", 1)[1]
         item = CATALOG.get(item_id)
@@ -208,22 +213,56 @@ def handle_callback(query):
             send(chat_id, "Товар не найден.")
             return
 
+        # Формируем сообщение с реквизитами (используем обратные кавычки для копирования)
         text = (
             f"🌟 Ты выбрал: {item['amount']} ⭐\n"
-            f"💰 К оплате: {item['price']} ₽\n\n"
-            f"👉 Ссылка на оплату: {PAYMENT_LINK}\n\n"
-            f"После оплаты пришли сюда фото чека (скриншот).\n"
-            f"Для отмены напиши /cancel."
+            f"💰 К оплате: **{item['price']} ₽**\n\n"
+            f"💳 **Реквизиты для перевода:**\n"
+            f"Банк: {BANK_NAME}\n"
+            f"Получатель: {RECIPIENT_NAME}\n"
+            f"Номер карты: `{CARD_NUMBER}`\n\n"
+            f"📌 *Нажми на номер карты, чтобы скопировать его.*\n\n"
+            f"После перевода нажми кнопку ниже и отправь фото чека."
         )
-        send(chat_id, text)
         
+        keyboard = {
+            "inline_keyboard": [[{
+                "text": "📸 Я оплатил, отправить чек",
+                "callback_data": "send_receipt"
+            }]]
+        }
+        
+        # Отправляем с Markdown разметкой, чтобы номер карты копировался
+        try:
+            tg("sendMessage", {
+                "chat_id": chat_id,
+                "text": text,
+                "parse_mode": "Markdown",
+                "reply_markup": keyboard
+            })
+        except Exception:
+            # Если Markdown сломался, отправляем без него
+            send(chat_id, text, keyboard)
+        
+        # Запоминаем, какой товар выбран
         user_states[user_id] = {
-            "status": "waiting_receipt",
+            "status": "awaiting_payment",
             "amount": item["amount"],
             "price": item["price"]
         }
         return
 
+    # Пользователь нажал "Я оплатил"
+    if data == "send_receipt":
+        if user_id not in user_states:
+            send(chat_id, "Сначала выбери товар из каталога.")
+            return
+            
+        user_states[user_id]["status"] = "waiting_receipt"
+        send(chat_id, "Отправь сюда фото (скриншот) чека об оплате.")
+        return
+
+    # Админ подтверждает оплату
     if data.startswith("confirm:"):
         if user_id != ADMIN_ID:
             return
@@ -239,7 +278,7 @@ def handle_callback(query):
         db.execute("UPDATE orders SET status='paid' WHERE id=?", (order_id,))
         db.commit()
         
-        send(chat_id, f"✅ Заказ {order_id} подтвержден.")
+        send(chat_id, f"✅ Заказ {order_id} подтвержден. Звезды зачислены.")
         
         try:
             send(buyer_id, f"🎉 Оплата подтверждена!\nТвои {amount} ⭐ успешно зачислены.\nСпасибо за покупку!")
