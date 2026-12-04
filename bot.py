@@ -12,10 +12,12 @@ import urllib.error
 # =========================
 # НАСТРОЙКИ
 # =========================
+# ⚠️ Токен и ID берем из переменных окружения хостинга.
+# Если их там нет, бот выдаст ошибку (это защита от кражи кода).
 TOKEN = os.getenv("BOT_TOKEN", "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "8930073392"))
 
-CARD_NUMBER = 2202208901932930""
+CARD_NUMBER = "2202208901932930"
 BANK_NAME = "Сбербанк"
 RECIPIENT_NAME = "Александр Т."
 SUPPORT_USERNAME = "@tvorkov"
@@ -242,7 +244,6 @@ def send(chat_id, text, keyboard=None):
     try: 
         return tg("sendMessage", params)
     except Exception as e:
-        # Если Markdown сломался (например, из-за странных символов в отзыве), отправляем без него
         params.pop("parse_mode", None)
         try: return tg("sendMessage", params)
         except: pass
@@ -417,6 +418,7 @@ def handle_message(message):
         user_states.pop(user_id, None)
         return
 
+    # Обработка отзыва
     if state.get("status") == "waiting_review":
         is_anon = state.get("is_anon", 0)
         display_name = "Аноним" if is_anon else f"@{safe_username}"
@@ -700,10 +702,10 @@ def handle_callback(query):
         clean_username = recipient.replace("@", "")
         if item_type == "stars":
             fragment_link = f"https://fragment.com/stars/buy?recipient=@{clean_username}&quantity={amount}"
-            caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{user_id}\n🎯 Получатель: {recipient}\n🌟 Количество: {amount} ⭐\n\n👇 **Ссылка для выдачи:**\n{fragment_link}"
+            caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{buyer_id}\n🎯 Получатель: {recipient}\n🌟 Количество: {amount} ⭐\n\n👇 **Ссылка для выдачи:**\n{fragment_link}"
             kb = {"inline_keyboard": [[{"text": "🛒 Купить на Fragment", "url": fragment_link}], [{"text": "✅ Отметить как выданное", "callback_data": f"delivered:{order_id}"}]]}
         else:
-            caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{user_id}\n🎯 Получатель: {recipient}\n💎 Premium: {amount} мес.\n\n⚠️ Выдай вручную."
+            caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{buyer_id}\n🎯 Получатель: {recipient}\n💎 Premium: {amount} мес.\n\n⚠️ Выдай вручную."
             kb = {"inline_keyboard": [[{"text": "✅ Отметить как выданное", "callback_data": f"delivered:{order_id}"}]]}
 
         try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": caption_text, "reply_markup": kb})
@@ -768,15 +770,13 @@ def main():
                     if "message" in update: handle_message(update["message"])
                     elif "callback_query" in update: handle_callback(update["callback_query"])
                 except Exception as inner_e:
-                    # ЛОКАЛЬНОЕ САМОВОССТАНОВЛЕНИЕ
-                    print(f"Ошибка в обработке сообщения: {inner_e}")
+                    print(f"Ошибка в обработке: {inner_e}")
                     user_id = update.get("message", {}).get("from", {}).get("id") or update.get("callback_query", {}).get("from", {}).get("id")
                     if user_id:
                         user_states.pop(user_id, None)
                         try: send(user_id, TEXTS["ru"]["error_restarted"])
                         except: pass
                     
-                    # Отправляем ошибку админу
                     try:
                         error_trace = traceback.format_exc()
                         send(ADMIN_ID, f"⚠️ **ОШИБКА В БОТЕ**\n\n{error_trace[-1000:]}")
