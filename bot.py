@@ -9,13 +9,17 @@ import urllib.error
 # =========================
 # НАСТРОЙКИ
 # =========================
-TOKEN = "9258507053:AAHbbyfE95qcQ9p0feYIcIqkRBsrvnfx8h8"
+# ⚠️ ВСТАВЬ СВОЙ ТОКЕН
+TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
 ADMIN_ID = 8930073392
 
-# ⚠️ РЕКВИЗИТЫ ДЛЯ ОПЛАТЫ
-CARD_NUMBER = "2202208901932930"   # Номер твоей карты (можно с пробелами)
-BANK_NAME = "Сбер"                  # Название банка
-RECIPIENT_NAME = "Александр"            # Имя получателя перевода
+# ⚠️ ВСТАВЬ СВОИ РЕКВИЗИТЫ
+CARD_NUMBER = "2202208901932930"
+BANK_NAME = "Сбербанк"
+RECIPIENT_NAME = "Александр Т."
+
+# ⚠️ ВСТАВЬ ЮЗЕРНЕЙМ ПОДДЕРЖКИ (с собачкой @)
+SUPPORT_USERNAME = "@tvorkov" 
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -25,8 +29,8 @@ DB_PATH = os.path.join(BASE_DIR, "shop.db")
 # КАТАЛОГ ЗВЕЗД
 # =========================
 CATALOG = {
-    "50":  {"id": "50",  "amount": 50,  "price": 77},
-    "100": {"id": "100", "amount": 100, "price": 150},
+    "43":  {"id": "43",  "amount": 43,  "price": 77},
+    "75":  {"id": "75",  "amount": 75,  "price": 130},
     "150": {"id": "150", "amount": 150, "price": 220},
     "200": {"id": "200", "amount": 200, "price": 320},
 }
@@ -39,7 +43,8 @@ db.execute("""
 CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,
     buyer INTEGER,
-    username TEXT,
+    buyer_username TEXT,
+    recipient TEXT,
     stars INTEGER,
     price INTEGER,
     status TEXT,
@@ -90,15 +95,18 @@ def answer_callback(callback_id, text=""):
     except Exception as e:
         print("answerCallbackQuery error:", e)
 
-def forward_message(chat_id, from_chat_id, message_id):
+def send_photo_to_admin(photo_id, caption, keyboard=None):
+    params = {
+        "chat_id": ADMIN_ID,
+        "photo": photo_id,
+        "caption": caption
+    }
+    if keyboard:
+        params["reply_markup"] = keyboard
     try:
-        return tg("forwardMessage", {
-            "chat_id": chat_id,
-            "from_chat_id": from_chat_id,
-            "message_id": message_id
-        })
+        return tg("sendPhoto", params)
     except Exception as e:
-        print(f"Ошибка пересылки: {e}")
+        print(f"Ошибка отправки фото админу: {e}")
 
 # =========================
 # МЕНЮ
@@ -106,15 +114,22 @@ def forward_message(chat_id, from_chat_id, message_id):
 def show_catalog(chat_id):
     buttons = []
     for item in CATALOG.values():
-        name = f"{item['amount']} ⭐ — {item['price']} ₽"
+        name = f"❄️ {item['amount']} ⭐ — {item['price']} ₽ 🎄"
         buttons.append([{
             "text": name,
             "callback_data": "buy:" + item["id"]
         }])
+    
+    buttons.append([{
+        "text": "🆘 Поддержка",
+        "url": f"https://t.me/{SUPPORT_USERNAME.replace('@', '')}"
+    }])
+    
     send(
         chat_id,
-        "🌟 Каталог Telegram Stars\n\n"
-        "Выбери количество звезд для покупки:\n",
+        "🎄 **Пятёрочка Stars** 🎅\n\n"
+        "🌟 Новогодний каталог звезд! 🌟\n"
+        "Выбери нужное количество:\n",
         {"inline_keyboard": buttons}
     )
 
@@ -129,40 +144,86 @@ def handle_message(message):
 
     if text == "/start":
         keyboard = {
-            "inline_keyboard": [[{
-                "text": "🌟 Купить звезды",
-                "callback_data": "catalog"
-            }]]
+            "inline_keyboard": [
+                [{"text": "🌟 Купить звезды 🎄", "callback_data": "catalog"}],
+                [{"text": "🆘 Поддержка", "url": f"https://t.me/{SUPPORT_USERNAME.replace('@', '')}"}]
+            ]
         }
         send(
             chat_id,
-            "Добро пожаловать в магазин Telegram Stars!\n\n"
-            "Выбирай количество, переводи оплату по номеру карты "
-            "и присылай чек.",
+            "🎄 **С наступающим Новым Годом!** 🎅\n\n"
+            "Добро пожаловать в **Пятёрочка Stars**! ❄️\n"
+            "Здесь ты можешь купить звезды для Telegram.\n\n"
+            "Выбирай количество, оплачивай по карте и присылай чек. "
+            "Звезды зачислим быстро! 🚀",
             keyboard
         )
         return
 
     if text == "/cancel":
         user_states.pop(user_id, None)
-        send(chat_id, "Действие отменено.")
+        send(chat_id, "❌ Действие отменено.")
         return
 
-    # Если пользователь прислал чек (фото)
+    # Ждем ввод юзернейма получателя
+    if user_id in user_states and user_states[user_id].get("status") == "waiting_username":
+        if len(text) < 2:
+            send(chat_id, "⚠️ Введи корректный юзернейм (например, @username) или ID.")
+            return
+        
+        user_states[user_id]["recipient"] = text
+        user_states[user_id]["status"] = "awaiting_payment"
+        
+        item = CATALOG[user_states[user_id]["item_id"]]
+        
+        pay_text = (
+            f"🎁 Получатель: `{text}`\n"
+            f"🌟 Товар: {item['amount']} ⭐\n"
+            f"💰 К оплате: **{item['price']} ₽**\n\n"
+            f"💳 **Реквизиты для перевода:**\n"
+            f"Банк: {BANK_NAME}\n"
+            f"Получатель: {RECIPIENT_NAME}\n"
+            f"Номер карты: `{CARD_NUMBER}`\n\n"
+            f"📌 *Нажми на номер карты, чтобы скопировать.*\n\n"
+            f"После перевода нажми кнопку ниже и отправь фото чека."
+        )
+        
+        keyboard = {
+            "inline_keyboard": [
+                [{"text": "📸 Я оплатил, отправить чек", "callback_data": "send_receipt"}],
+                [{"text": "🆘 Поддержка", "url": f"https://t.me/{SUPPORT_USERNAME.replace('@', '')}"}]
+            ]
+        }
+        
+        try:
+            tg("sendMessage", {
+                "chat_id": chat_id,
+                "text": pay_text,
+                "parse_mode": "Markdown",
+                "reply_markup": keyboard
+            })
+        except Exception:
+            send(chat_id, pay_text, keyboard)
+        return
+
+    # Ждем чек
     if user_id in user_states and user_states[user_id].get("status") == "waiting_receipt":
         if not message.get("photo"):
-            send(chat_id, "Пожалуйста, отправь именно фото (скриншот) чека.")
+            send(chat_id, "⚠️ Пожалуйста, отправь именно фото (скриншот) чека.")
             return
         
         order_info = user_states[user_id]
         amount = order_info["amount"]
         price = order_info["price"]
+        recipient = order_info.get("recipient", "не указан")
         order_id = uuid.uuid4().hex[:8]
         
+        photo_id = message["photo"][-1]["file_id"]
+        
         db.execute("""
-            INSERT INTO orders (id, buyer, username, stars, price, status, receipt_photo)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (order_id, user_id, username, amount, price, "waiting_check", str(message["message_id"])))
+            INSERT INTO orders (id, buyer, buyer_username, recipient, stars, price, status, receipt_photo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (order_id, user_id, username, recipient, amount, price, "waiting_check", photo_id))
         db.commit()
         
         keyboard = {
@@ -172,23 +233,20 @@ def handle_message(message):
             }]]
         }
         
-        # Пересылаем чек админу
-        forward_message(ADMIN_ID, user_id, message["message_id"])
-        
-        # Отправляем карточку заказа админу
-        send(
-            ADMIN_ID,
-            f"🧾 НОВЫЙ ЧЕК НА ПРОВЕРКУ\n\n"
-            f"Заказ: {order_id}\n"
-            f"Покупатель: @{username} (ID: {user_id})\n"
-            f"Товар: {amount} ⭐\n"
-            f"Сумма: {price} ₽\n\n"
-            f"Проверь чек и нажми кнопку.",
-            keyboard
+        caption = (
+            f"🎄 **НОВЫЙ ЗАКАЗ В ПЯТЁРОЧКЕ** 🎄\n\n"
+            f"🆔 Заказ: {order_id}\n"
+            f"👤 Покупатель: @{username} (ID: {user_id})\n"
+            f"🎯 Получатель звезд: {recipient}\n"
+            f"🌟 Товар: {amount} ⭐\n"
+            f"💰 Сумма: {price} ₽\n\n"
+            f"Проверь чек и нажми кнопку ниже."
         )
         
+        send_photo_to_admin(photo_id, caption, keyboard)
+        
         user_states.pop(user_id, None)
-        send(chat_id, "✅ Чек отправлен на проверку. Ожидай подтверждения.")
+        send(chat_id, "✅ Чек отправлен на проверку. Ожидай подтверждения. Спасибо! 🎅")
         return
 
 # =========================
@@ -205,7 +263,6 @@ def handle_callback(query):
         show_catalog(chat_id)
         return
 
-    # Нажатие на товар
     if data.startswith("buy:"):
         item_id = data.split(":", 1)[1]
         item = CATALOG.get(item_id)
@@ -213,67 +270,40 @@ def handle_callback(query):
             send(chat_id, "Товар не найден.")
             return
 
-        # Формируем сообщение с реквизитами (используем обратные кавычки для копирования)
-        text = (
-            f"🌟 Ты выбрал: {item['amount']} ⭐\n"
-            f"💰 К оплате: **{item['price']} ₽**\n\n"
-            f"💳 **Реквизиты для перевода:**\n"
-            f"Банк: {BANK_NAME}\n"
-            f"Получатель: {RECIPIENT_NAME}\n"
-            f"Номер карты: `{CARD_NUMBER}`\n\n"
-            f"📌 *Нажми на номер карты, чтобы скопировать его.*\n\n"
-            f"После перевода нажми кнопку ниже и отправь фото чека."
-        )
-        
-        keyboard = {
-            "inline_keyboard": [[{
-                "text": "📸 Я оплатил, отправить чек",
-                "callback_data": "send_receipt"
-            }]]
-        }
-        
-        # Отправляем с Markdown разметкой, чтобы номер карты копировался
-        try:
-            tg("sendMessage", {
-                "chat_id": chat_id,
-                "text": text,
-                "parse_mode": "Markdown",
-                "reply_markup": keyboard
-            })
-        except Exception:
-            # Если Markdown сломался, отправляем без него
-            send(chat_id, text, keyboard)
-        
-        # Запоминаем, какой товар выбран
         user_states[user_id] = {
-            "status": "awaiting_payment",
+            "status": "waiting_username",
             "amount": item["amount"],
-            "price": item["price"]
+            "price": item["price"],
+            "item_id": item_id
         }
+        
+        send(
+            chat_id, 
+            "🎅 Отлично! Кому отправим звезды?\n\n"
+            "Введи юзернейм получателя (например, `@username`) или его ID:"
+        )
         return
 
-    # Пользователь нажал "Я оплатил"
     if data == "send_receipt":
         if user_id not in user_states:
             send(chat_id, "Сначала выбери товар из каталога.")
             return
             
         user_states[user_id]["status"] = "waiting_receipt"
-        send(chat_id, "Отправь сюда фото (скриншот) чека об оплате.")
+        send(chat_id, "📸 Отправь сюда фото (скриншот) чека об оплате.")
         return
 
-    # Админ подтверждает оплату
     if data.startswith("confirm:"):
         if user_id != ADMIN_ID:
             return
         order_id = data.split(":", 1)[1]
-        order = db.execute("SELECT buyer, stars, price FROM orders WHERE id = ?", (order_id,)).fetchone()
+        order = db.execute("SELECT buyer, stars, recipient FROM orders WHERE id = ?", (order_id,)).fetchone()
         
         if not order:
             send(chat_id, "Заказ не найден.")
             return
             
-        buyer_id, amount, price = order
+        buyer_id, amount, recipient = order
         
         db.execute("UPDATE orders SET status='paid' WHERE id=?", (order_id,))
         db.commit()
@@ -281,7 +311,11 @@ def handle_callback(query):
         send(chat_id, f"✅ Заказ {order_id} подтвержден. Звезды зачислены.")
         
         try:
-            send(buyer_id, f"🎉 Оплата подтверждена!\nТвои {amount} ⭐ успешно зачислены.\nСпасибо за покупку!")
+            send(buyer_id, 
+                f"🎉 **Оплата подтверждена!**\n\n"
+                f"Твои {amount} ⭐ успешно зачислены на аккаунт `{recipient}`.\n"
+                f"Спасибо за покупку в Пятёрочке Stars! 🎄🎅"
+            )
         except Exception:
             pass
         return
@@ -290,7 +324,7 @@ def handle_callback(query):
 # ЗАПУСК
 # =========================
 def main():
-    print("Бот запускается...")
+    print("🎄 Пятёрочка Stars запускается...")
     try:
         bot = tg("getMe")
         print("Бот запущен!")
