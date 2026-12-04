@@ -12,10 +12,9 @@ import urllib.error
 # =========================
 # НАСТРОЙКИ
 # =========================
-# ⚠️ Токен и ID берем из переменных окружения хостинга.
-# Если их там нет, бот выдаст ошибку (это защита от кражи кода).
-TOKEN = os.getenv("BOT_TOKEN", "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI")
-ADMIN_ID = int(os.getenv("ADMIN_ID", "8930073392"))
+# ⚠️ ВСТАВЬ СВОЙ ТОКЕН В КАВЫЧКИ НИЖЕ!
+TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
+ADMIN_ID = 8930073392
 
 CARD_NUMBER = "2202208901932930"
 BANK_NAME = "Сбербанк"
@@ -223,7 +222,7 @@ def calculate_star_price(stars_amount):
     return round(stars_amount * 1.8) if stars_amount < 100 else round(stars_amount * 1.6)
 
 # =========================
-# TELEGRAM API (С ЗАЩИТОЙ)
+# TELEGRAM API
 # =========================
 def tg(method, params=None):
     data = json.dumps(params or {}).encode("utf-8")
