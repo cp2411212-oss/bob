@@ -8,18 +8,17 @@ import urllib.request
 import urllib.error
 
 # =========================
-# НАСТРОЙКИ (ВПИСАНЫ ПРЯМО В КОД)
+# НАСТРОЙКИ
 # =========================
-# Вставь сюда свой токен в кавычках
-TOKEN = "9258507053:AAFtkLZTIW_Kn31fZpGFZx7HtvtKIls9GW4"
-
-# Вставь сюда свой ID (без кавычек, это число)
+# Вставь сюда свой НОВЫЙ токен из @BotFather
+TOKEN = "9258507053:AAHbbyfE95qcQ9p0feYIcIqkRBsrvnfx8h8"
 ADMIN_ID = 8930073392
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
+DB_PATH = "shop.db"
 
 # =========================
-# КАТАЛОГ (Локальный)
+# КАТАЛОГ ПОДАРКОВ
 # =========================
 CATALOG = {
     "heart":   {"id": "heart",   "star_count": 15,  "name": "Сердце",   "premium": False},
@@ -36,8 +35,6 @@ def gift_price(gift):
 # =========================
 # БАЗА ДАННЫХ
 # =========================
-DB_PATH = "shop.db"
-
 db = sqlite3.connect(DB_PATH, check_same_thread=False)
 db.execute("""
 CREATE TABLE IF NOT EXISTS orders (
@@ -82,7 +79,10 @@ def send(chat_id, text, keyboard=None):
     params = {"chat_id": chat_id, "text": text}
     if keyboard:
         params["reply_markup"] = keyboard
-    return tg("sendMessage", params)
+    try:
+        return tg("sendMessage", params)
+    except Exception as e:
+        print(f"Не удалось отправить сообщение в {chat_id}: {e}")
 
 def answer_callback(callback_id, text=""):
     try:
@@ -94,7 +94,7 @@ def answer_callback(callback_id, text=""):
         print("answerCallbackQuery error:", e)
 
 # =========================
-# КАТАЛОГ
+# МЕНЮ И КАТАЛОГ
 # =========================
 def show_catalog(chat_id):
     if not CATALOG:
@@ -233,6 +233,7 @@ def handle_message(message):
         notify_admin(order_id)
         return
 
+    # КОМАНДЫ
     if text == "/start":
         keyboard = {
             "inline_keyboard": [[{
@@ -251,6 +252,29 @@ def handle_message(message):
     if text == "/cancel":
         user_states.pop(user_id, None)
         send(chat_id, "Оформление отменено.")
+        return
+
+    if text == "/admin" and user_id == ADMIN_ID:
+        count = db.execute(
+            "SELECT COUNT(*) FROM orders WHERE status = 'paid'"
+        ).fetchone()[0]
+        send(
+            chat_id,
+            f"⚙️ Админ-панель\n\n"
+            f"Ожидают выдачи: {count}\n"
+            f"Заказы сохраняются в shop.db."
+        )
+        return
+
+    if text == "/orders" and user_id == ADMIN_ID:
+        rows = db.execute("SELECT id, gift_name, price, status FROM orders WHERE status='paid'").fetchall()
+        if not rows:
+            send(chat_id, "Нет оплаченных заказов, ожидающих выдачи.")
+            return
+        msg = "📦 Ожидают выдачи:\n\n"
+        for r in rows:
+            msg += f"ID: {r[0]} | {r[1]} | {r[2]} ⭐\n"
+        send(chat_id, msg)
         return
 
     # Ожидаем Telegram ID получателя
@@ -275,17 +299,6 @@ def handle_message(message):
         except Exception as error:
             send(chat_id, "Не удалось создать счёт: " + str(error))
         return
-
-    if text == "/admin" and user_id == ADMIN_ID:
-        count = db.execute(
-            "SELECT COUNT(*) FROM orders WHERE status = 'paid'"
-        ).fetchone()[0]
-        send(
-            chat_id,
-            f"⚙️ Админ-панель\n\n"
-            f"Ожидают выдачи: {count}\n"
-            f"Заказы сохраняются в shop.db."
-        )
 
 # =========================
 # ОБРАБОТКА КНОПОК
@@ -343,6 +356,7 @@ def handle_callback(query):
             return
 
         try:
+            # Попытка отправить подарок
             tg("sendGift", {
                 "user_id": recipient,
                 "gift_id": gift_id
@@ -358,6 +372,7 @@ def handle_callback(query):
             except Exception:
                 pass
         except Exception as error:
+            # Если sendGift не сработал (например, API не поддерживает)
             db.execute(
                 "UPDATE orders SET status='paid' WHERE id=?",
                 (order_id,)
@@ -365,14 +380,15 @@ def handle_callback(query):
             db.commit()
             send(
                 chat_id,
-                "❌ Не удалось отправить подарок.\n"
-                "Заказ оставлен оплаченным.\n"
-                "Ошибка: " + str(error)
+                f"❌ Не удалось отправить подарок автоматически.\n"
+                f"Заказ оставлен оплаченным.\n"
+                f"Ошибка: {error}\n\n"
+                f"Выдай подарок вручную."
             )
         return
 
 # =========================
-# ПРЕДВАРИТЕЛЬНАЯ ПРОВЕРКА ОПЛАТЫ
+# ПРОВЕРКА ОПЛАТЫ
 # =========================
 def handle_pre_checkout(query):
     order_id = query.get("invoice_payload")
