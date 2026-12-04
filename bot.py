@@ -634,10 +634,4 @@ def main():
     offset = None
     while True:
         try:
-            params = {"timeout": 25, "allowed_updates": ["message", "callback_query"]}
-            if offset is not None: params["offset"] = offset
-
-            updates = tg("getUpdates", params)
-            for update in updates:
-                offset = update["update_id"] + 1
-                if "message" in update
+            params = {"timeout": 25, "allowed_updates": ["message", "
