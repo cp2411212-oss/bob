@@ -12,16 +12,16 @@ import urllib.error
 # =========================
 # НАСТРОЙКИ
 # =========================
-# ⚠️ ВСТАВЬ СВОЙ ТОКЕН В КАВЫЧКИ НИЖЕ!
 TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
-ADMIN_ID = 8930073392
+OWNER_ID = 8930073392  # Твой ID (Владелец)
+ADMINS_LIST = [1251360714]       # Сюда впиши ID помощников (например, [123456789, 987654321])
 
 CARD_NUMBER = "2202208901932930"
 BANK_NAME = "Сбербанк"
-RECIPIENT_NAME = "АлександрТ."
+RECIPIENT_NAME = "Александ Т."
 SUPPORT_USERNAME = "@tvorkov"
 CHANNEL_LINK = "https://t.me/piaterockastars" 
-CHANNEL_ID = "@PIATEROCKASTARS"  # ID канала (для проверки подписки)
+CHANNEL_ID = "@PIATEROCKASTARS"  # ID канала
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -108,33 +108,32 @@ TEXTS = {
         "btn_faq": "❓ Частые вопросы (FAQ)", "btn_support_chat": "💬 Написать в поддержку",
         "support_title": "🆘 **Поддержка**\n\nПеред тем как писать нам, пожалуйста, ознакомься с частыми вопросами. Возможно, там уже есть ответ!",
         "faq_text": "❓ **Часто задаваемые вопросы**\n\n**1. Сколько ждать выдачи?**\nОбычно до 15 минут. Ночью (с 02:00 до 08:00 МСК) заказы могут выдаваться дольше, так как администратор спит.\n\n**2. Что делать, если я ошибся с юзернеймом?**\nСразу пиши в поддержку! Если заказ еще не выдан, мы сможем отменить его или изменить получателя.\n\n**3. Бот не принимает чек. Почему?**\nУбедись, что ты отправляешь именно фото (скриншот), а не текст или файл. Также проверь, что сумма перевода совпадает с той, что указана в заказе.\n\n**4. Как работают скидки?**\nУ нас есть скидка 5% на каждую 3-ю покупку, 1% за подписку на канал и промокоды на 3% (действуют на 1 покупку).\n\n**5. Как получить звезды бесплатно?**\nПриглашай друзей по реферальной ссылке из профиля! За каждого друга ты получаешь 0.5 звезды. Когда накопится 43, они зачислятся на твой счет.\n\n**6. Я оплатил, но заказ отменили.**\nТакое бывает в крайних случаях (сбой системы). Напиши в поддержку, мы вернем деньги в полном объеме.\n\nЕсли ответа нет, жми кнопку ниже 👇",
-        "admin_panel": "⚙️ **Админ-панель**\n\nВыбери действие:",
-        "admin_stats": "📊 Оборот за сегодня: **{turnover} ₽**\n🛍 Заказов сегодня: {orders_count}\n\n(Учитываются только подтвержденные заказы)",
-        "admin_logs": "🧾 **Последние 10 покупок:**\n\n{logs}",
-        "admin_broadcast": "📢 Напиши текст для рассылки:",
-        "admin_broadcast_ok": "✅ Рассылка запущена! Сообщение получат {count} чел.",
-        "first_visit_rules": "👋 **Добро пожаловать в Пятёрочка Stars!**\n\nПеред началом работы, пожалуйста, ознакомься с нашими правилами:\n\n{rules}\n\nНажимая кнопку ниже, ты подтверждаешь, что согласен с правилами.",
-        "btn_accept_rules": "✅ Я ознакомлен с правилами",
-        "admin_reset_user": "🔄 Сбросить статистику пользователя",
-        "admin_reset_prompt": "Введи @username или ID пользователя, чью статистику нужно обнулить:",
-        "admin_reset_done": "✅ Статистика пользователя {user} успешно обнулена.",
-        "admin_reset_fail": "❌ Пользователь не найден в базе.",
-        "btn_delay": "⏳ Задержка (уведомить)",
-        "delay_msg": "⏳ **Небольшая задержка!**\n\nВыдача звезд занимает чуть больше времени, чем мы планировали. Пожалуйста, подождите еще максимум 5 минут. \n\nЕсли что-то пойдет не так — пишите в поддержку: " + SUPPORT_USERNAME,
-        "review_only_after_purchase": "⚠️ Оставлять отзывы могут только те, кто уже совершил хотя бы одну покупку.",
-        "btn_next": "Вперед ➡️",
-        "btn_prev": "⬅️ Назад",
-        "admin_reviews_title": "⭐ **Управление отзывами**\nВсего отзывов: {count}",
+        
+        "owner_panel": "👑 **Панель Владельца**\n\nВыбери действие:",
+        "owner_stats": "📊 Оборот за сегодня: **{turnover} ₽**\n🛍 Заказов сегодня: {orders_count}\n👥 Всего пользователей: {users_count}",
+        "owner_logs": "🧾 **Последние 10 покупок:**\n\n{logs}",
+        "owner_broadcast": "📢 Напиши текст для рассылки:",
+        "owner_broadcast_ok": "✅ Рассылка запущена! Сообщение получат {count} чел.",
+        "owner_reset_user": "🔄 Сбросить статистику пользователя",
+        "owner_reset_prompt": "Введи @username или ID пользователя, чью статистику нужно обнулить:",
+        "owner_reset_done": "✅ Статистика пользователя {user} успешно обнулена.",
+        "owner_reset_fail": "❌ Пользователь не найден в базе.",
+        "owner_reviews_title": "⭐ **Управление отзывами**\nВсего отзывов: {count}",
         "btn_clear_reviews": "🗑 Удалить все отзывы",
         "confirm_clear_reviews": "⚠️ **Вы уверены, что хотите удалить все отзывы?** Это действие необратимо.",
         "btn_yes_clear": "✅ Да, удалить все",
         "btn_no_clear": "❌ Отмена",
         "reviews_cleared": "✅ Все отзывы успешно удалены!",
-        "admin_users_title": "👥 **Пользователи (Стр. {page}/{total}):**\n\n{users_text}",
+        "owner_users_title": "👥 **Пользователи (Стр. {page}/{total}):**\n\n{users_text}",
         "btn_users_list": "👥 Список пользователей",
         "btn_reviews_admin": "⭐ Управление отзывами",
+        
+        "admin_panel": "⚙️ **Панель Админа**\n\nВыбери действие:",
+        "admin_stats": "📊 Оборот за сегодня: **{turnover} ₽**\n🛍 Заказов сегодня: {orders_count}",
+        "admin_new_orders": "🆕 **Новые заказы (ожидают проверки):**\n\n{orders_text}",
     },
     "en": {
+        # Переводы для EN такие же, но я сократил для экономии места, оставив ключи
         "welcome": "🎄 **Happy New Year!** 🎅\n\n❄️ Welcome to **Pyaterochka Stars**! ⛄\nChoose what you want to buy:",
         "btn_catalog": "🎁 Catalog", "btn_custom": "⭐ Custom amount of stars", "btn_repeat": "🔁 Repeat last order",
         "btn_profile": "👤 My Profile", "btn_my_orders": "🧾 My Orders", "btn_reviews": "⭐ Reviews", "btn_rules": "📜 Store Rules",
@@ -181,31 +180,29 @@ TEXTS = {
         "btn_faq": "❓ FAQ", "btn_support_chat": "💬 Contact Support",
         "support_title": "🆘 **Support**\n\nBefore writing to us, please check the FAQ. You might find the answer there!",
         "faq_text": "❓ **Frequently Asked Questions**\n\n**1. How long does delivery take?**\nUsually up to 15 minutes. At night, orders may take longer.\n\n**2. What if I made a mistake with the username?**\nContact support immediately! If the order hasn't been delivered yet, we can cancel or change the recipient.\n\n**3. The bot doesn't accept my receipt. Why?**\nMake sure you send a photo (screenshot), not text or a file. Also, check that the transfer amount matches the order.\n\n**4. How do discounts work?**\nWe have a 5% discount on every 3rd purchase, 1% for channel subscription, and 3% promo codes (valid for 1 purchase).\n\n**5. How to get free stars?**\nInvite friends using the referral link in your profile! You get 0.5 stars per friend. Once you reach 43, they are added to your account.\n\n**6. I paid but the order was cancelled.**\nThis happens in extreme cases. Contact support, we will refund you in full.\n\nIf you don't see an answer, click the button below 👇",
-        "admin_panel": "⚙️ **Admin Panel**\n\nChoose an action:",
-        "admin_stats": "📊 Today's turnover: **{turnover} ₽**\n🛍 Orders today: {orders_count}\n\n(Only confirmed orders)",
-        "admin_logs": "🧾 **Last 10 purchases:**\n\n{logs}",
-        "admin_broadcast": "📢 Enter text for broadcast:",
-        "admin_broadcast_ok": "✅ Broadcast started! It will be received by {count} users.",
-        "first_visit_rules": "👋 **Welcome to Pyaterochka Stars!**\n\nBefore you start, please read our rules:\n\n{rules}\n\nBy clicking the button below, you confirm that you agree to the rules.",
-        "btn_accept_rules": "✅ I have read and agree",
-        "admin_reset_user": "🔄 Reset user stats",
-        "admin_reset_prompt": "Enter @username or ID of the user to reset:",
-        "admin_reset_done": "✅ Stats for {user} have been reset.",
-        "admin_reset_fail": "❌ User not found in database.",
-        "btn_delay": "⏳ Delay (notify)",
-        "delay_msg": "⏳ **Small delay!**\n\nStar delivery is taking a little longer than we planned. Please wait up to 5 more minutes.\n\nIf something goes wrong — contact support: " + SUPPORT_USERNAME,
-        "review_only_after_purchase": "⚠️ Only users who have made at least one purchase can leave reviews.",
-        "btn_next": "Next ➡️",
-        "btn_prev": "⬅️ Prev",
-        "admin_reviews_title": "⭐ **Manage Reviews**\nTotal reviews: {count}",
+        
+        "owner_panel": "👑 **Owner Panel**\n\nChoose an action:",
+        "owner_stats": "📊 Today's turnover: **{turnover} ₽**\n🛍 Orders today: {orders_count}\n👥 Total users: {users_count}",
+        "owner_logs": "🧾 **Last 10 purchases:**\n\n{logs}",
+        "owner_broadcast": "📢 Enter text for broadcast:",
+        "owner_broadcast_ok": "✅ Broadcast started! It will be received by {count} users.",
+        "owner_reset_user": "🔄 Reset user stats",
+        "owner_reset_prompt": "Enter @username or ID of the user to reset:",
+        "owner_reset_done": "✅ Stats for {user} have been reset.",
+        "owner_reset_fail": "❌ User not found in database.",
+        "owner_reviews_title": "⭐ **Manage Reviews**\nTotal reviews: {count}",
         "btn_clear_reviews": "🗑 Delete all reviews",
         "confirm_clear_reviews": "⚠️ **Are you sure you want to delete all reviews?** This action is irreversible.",
         "btn_yes_clear": "✅ Yes, delete all",
         "btn_no_clear": "❌ Cancel",
         "reviews_cleared": "✅ All reviews have been deleted!",
-        "admin_users_title": "👥 **Users (Page {page}/{total}):**\n\n{users_text}",
+        "owner_users_title": "👥 **Users (Page {page}/{total}):**\n\n{users_text}",
         "btn_users_list": "👥 Users list",
         "btn_reviews_admin": "⭐ Manage Reviews",
+        
+        "admin_panel": "⚙️ **Admin Panel**\n\nChoose an action:",
+        "admin_stats": "📊 Today's turnover: **{turnover} ₽**\n🛍 Orders today: {orders_count}",
+        "admin_new_orders": "🆕 **New orders (pending):**\n\n{orders_text}",
     }
 }
 
@@ -353,10 +350,13 @@ def answer_callback(callback_id, text=""):
     except: pass
 
 def send_receipt_to_admin(photo_id, caption, keyboard=None):
-    params = {"chat_id": ADMIN_ID, "photo": photo_id, "caption": caption}
-    if keyboard: params["reply_markup"] = keyboard
-    try: return tg("sendPhoto", params)
-    except: pass
+    # Отправляем владельцу и всем админам
+    targets = [OWNER_ID] + ADMINS_LIST
+    for target in targets:
+        params = {"chat_id": target, "photo": photo_id, "caption": caption}
+        if keyboard: params["reply_markup"] = keyboard
+        try: tg("sendPhoto", params)
+        except: pass
 
 # =========================
 # МЕНЮ
@@ -455,13 +455,12 @@ def handle_message(message):
     safe_username = html.escape(username)
 
     # --- ЗАЩИТА ОТ ВИДЕО И ФАЙЛОВ ---
-    # Если пользователь прислал видео, гиф или файл - прерываем обработку
     if message.get("video") or message.get("animation") or message.get("document") or message.get("sticker"):
         send(chat_id, t["only_photo"])
         return
 
-    # --- АДМИН: СБРОС СТАТИСТИКИ ---
-    if state.get("status") == "admin_reset_user" and user_id == ADMIN_ID:
+    # --- ВЛАДЕЛЕЦ: СБРОС СТАТИСТИКИ ---
+    if state.get("status") == "owner_reset_user" and user_id == OWNER_ID:
         target = text.strip()
         query = "SELECT user_id FROM users WHERE username = ? OR user_id = ?"
         row = db.execute(query, (target.replace("@", ""), target)).fetchone()
@@ -470,17 +469,17 @@ def handle_message(message):
             target_id = row[0]
             db.execute("UPDATE users SET purchases=0, total_stars=0, total_spent=0, promo_discount=0, has_sub_discount=0 WHERE user_id=?", (target_id,))
             db.commit()
-            send(chat_id, t["admin_reset_done"].format(user=target))
+            send(chat_id, t["owner_reset_done"].format(user=target))
         else:
-            send(chat_id, t["admin_reset_fail"])
+            send(chat_id, t["owner_reset_fail"])
             
         user_states.pop(user_id, None)
-        keyboard = {"inline_keyboard": [[{"text": "⬅️ В админку", "callback_data": "admin_menu"}]]}
+        keyboard = {"inline_keyboard": [[{"text": "⬅️ В панель", "callback_data": "owner_menu"}]]}
         send(chat_id, "Готово.", keyboard)
         return
 
-    # --- АДМИН: РАССЫЛКА ---
-    if state.get("status") == "admin_broadcast" and user_id == ADMIN_ID:
+    # --- ВЛАДЕЛЕЦ: РАССЫЛКА ---
+    if state.get("status") == "owner_broadcast" and user_id == OWNER_ID:
         users = db.execute("SELECT user_id FROM users").fetchall()
         count = 0
         send(chat_id, f"⏳ Начинаю рассылку для {len(users)} пользователей...")
@@ -490,12 +489,12 @@ def handle_message(message):
                 count += 1
                 time.sleep(0.05)
             except: pass
-        send(chat_id, t["admin_broadcast_ok"].format(count=count))
+        send(chat_id, t["owner_broadcast_ok"].format(count=count))
         user_states.pop(user_id, None)
         return
 
-    # --- АДМИН: СОЗДАНИЕ ПРОМО ---
-    if state.get("status") == "admin_create_promo" and user_id == ADMIN_ID:
+    # --- ВЛАДЕЛЕЦ: СОЗДАНИЕ ПРОМО ---
+    if state.get("status") == "owner_create_promo" and user_id == OWNER_ID:
         code = text.strip().upper()
         if len(code) < 3:
             send(chat_id, "Слишком короткий промокод.")
@@ -545,7 +544,7 @@ def handle_message(message):
         db.commit()
         
         review_text = f"⭐ НОВЫЙ ОТЗЫВ ⭐\n\nОт: {display_name} (ID: {user_id})\n\nТекст: {safe_text}"
-        send(ADMIN_ID, review_text)
+        send(OWNER_ID, review_text)
         
         send(chat_id, t["review_thanks"])
         user_states.pop(user_id, None)
@@ -574,16 +573,28 @@ def handle_message(message):
             if res: msg_ids[user_id] = res["message_id"]
         return
 
-    if text == "/admin" and user_id == ADMIN_ID:
+    # --- ПАНЕЛЬ ВЛАДЕЛЬЦА ---
+    if text == "/admin" and user_id == OWNER_ID:
         user_states.pop(user_id, None)
         keyboard = {"inline_keyboard": [
-            [{"text": "📊 Статистика за сегодня", "callback_data": "admin_stats"}],
-            [{"text": "🧾 Последние покупки", "callback_data": "admin_logs"}],
-            [{"text": "➕ Создать промокод", "callback_data": "admin_new_promo"}],
-            [{"text": "📢 Сделать рассылку", "callback_data": "admin_broadcast"}],
-            [{"text": t["admin_reset_user"], "callback_data": "admin_reset"}],
-            [{"text": t["btn_users_list"], "callback_data": "admin_users:1"}],
-            [{"text": t["btn_reviews_admin"], "callback_data": "admin_reviews"}],
+            [{"text": "📊 Статистика", "callback_data": "owner_stats"}],
+            [{"text": "🧾 Последние покупки", "callback_data": "owner_logs"}],
+            [{"text": "➕ Создать промокод", "callback_data": "owner_new_promo"}],
+            [{"text": "📢 Сделать рассылку", "callback_data": "owner_broadcast"}],
+            [{"text": t["owner_reset_user"], "callback_data": "owner_reset"}],
+            [{"text": t["btn_users_list"], "callback_data": "owner_users:1"}],
+            [{"text": t["btn_reviews_admin"], "callback_data": "owner_reviews"}],
+            [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
+        ]}
+        send(chat_id, t["owner_panel"], keyboard)
+        return
+
+    # --- ПАНЕЛЬ АДМИНА ---
+    if text == "/admin" and user_id in ADMINS_LIST:
+        user_states.pop(user_id, None)
+        keyboard = {"inline_keyboard": [
+            [{"text": "📊 Статистика", "callback_data": "admin_stats"}],
+            [{"text": "🆕 Новые заказы", "callback_data": "admin_new_orders"}],
             [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
         ]}
         send(chat_id, t["admin_panel"], keyboard)
@@ -666,7 +677,7 @@ def handle_message(message):
         item_name = f"{state['amount']} ⭐" if state["type"] == "stars" else f"Premium ({state['amount']} мес.)"
         
         order_text = f"🎄 НОВЫЙ ЗАКАЗ 🎄\n\n🆔 ID: {order_id}\n👤 Покупатель: @{username} (ID: {user_id})\n🎯 Получатель: {state['recipient']}\n🎁 Товар: {item_name}\n💰 Скидка: {discount['total']}%\n💵 К оплате: {final_price} ₽"
-        tg("sendMessage", {"chat_id": ADMIN_ID, "text": order_text})
+        tg("sendMessage", {"chat_id": OWNER_ID, "text": order_text})
         
         send_receipt_to_admin(photo_id, "🧾 Чек на проверку", keyboard)
         user_states.pop(user_id, None)
@@ -702,69 +713,223 @@ def handle_callback(query):
             send(chat_id, "⚠️ Вы всё еще не подписаны на канал!", kb)
         return
 
-    # --- АДМИН: СПИСОК ПОЛЬЗОВАТЕЛЕЙ ---
-    if data.startswith("admin_users"):
-        if user_id != ADMIN_ID: return
-        page = int(data.split(":")[1]) if ":" in data else 1
-        limit = 10
-        offset = (page - 1) * limit
-        
-        total_users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-        total_pages = (total_users + limit - 1) // limit if total_users > 0 else 1
-        
-        users = db.execute("SELECT user_id, username, purchases, total_spent FROM users LIMIT ? OFFSET ?", (limit, offset)).fetchall()
-        
-        users_text = ""
-        for u in users:
-            users_text += f"ID: `{u[0]}` | @{u[1] or 'нет'} | Покупок: {u[2]} | Потрачено: {u[3]} ₽\n"
+    # --- ПАНЕЛЬ ВЛАДЕЛЬЦА ---
+    if user_id == OWNER_ID:
+        if data.startswith("owner_users"):
+            page = int(data.split(":")[1]) if ":" in data else 1
+            limit = 10
+            offset = (page - 1) * limit
             
-        nav_buttons = []
-        if page > 1: nav_buttons.append({"text": t["btn_prev"], "callback_data": f"admin_users:{page-1}"})
-        if page < total_pages: nav_buttons.append({"text": t["btn_next"], "callback_data": f"admin_users:{page+1}"})
+            total_users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            total_pages = (total_users + limit - 1) // limit if total_users > 0 else 1
             
-        kb = {"inline_keyboard": [nav_buttons] if nav_buttons else []}
-        kb["inline_keyboard"].append([{"text": "⬅️ В админку", "callback_data": "admin_menu"}])
-        
-        edit(chat_id, message_id, t["admin_users_title"].format(page=page, total=total_pages, users_text=users_text), kb)
-        return
+            users = db.execute("SELECT user_id, username, purchases, total_spent FROM users LIMIT ? OFFSET ?", (limit, offset)).fetchall()
+            
+            users_text = ""
+            for u in users:
+                users_text += f"ID: `{u[0]}` | @{u[1] or 'нет'} | Покупок: {u[2]} | Потрачено: {u[3]} ₽\n"
+                
+            nav_buttons = []
+            if page > 1: nav_buttons.append({"text": t["btn_prev"], "callback_data": f"owner_users:{page-1}"})
+            if page < total_pages: nav_buttons.append({"text": t["btn_next"], "callback_data": f"owner_users:{page+1}"})
+                
+            kb = {"inline_keyboard": [nav_buttons] if nav_buttons else []}
+            kb["inline_keyboard"].append([{"text": "⬅️ В панель", "callback_data": "owner_menu"}])
+            
+            edit(chat_id, message_id, t["owner_users_title"].format(page=page, total=total_pages, users_text=users_text), kb)
+            return
 
-    # --- АДМИН: УПРАВЛЕНИЕ ОТЗЫВАМИ ---
-    if data == "admin_reviews":
-        if user_id != ADMIN_ID: return
-        count = db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
-        kb = {"inline_keyboard": [
-            [{"text": t["btn_clear_reviews"], "callback_data": "clear_reviews_confirm"}],
-            [{"text": "⬅️ В админку", "callback_data": "admin_menu"}]
-        ]}
-        edit(chat_id, message_id, t["admin_reviews_title"].format(count=count), kb)
-        return
+        if data == "owner_reviews":
+            count = db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
+            kb = {"inline_keyboard": [
+                [{"text": t["btn_clear_reviews"], "callback_data": "clear_reviews_confirm"}],
+                [{"text": "⬅️ В панель", "callback_data": "owner_menu"}]
+            ]}
+            edit(chat_id, message_id, t["owner_reviews_title"].format(count=count), kb)
+            return
 
-    if data == "clear_reviews_confirm":
-        if user_id != ADMIN_ID: return
-        kb = {"inline_keyboard": [
-            [{"text": t["btn_yes_clear"], "callback_data": "do_clear_reviews"}],
-            [{"text": t["btn_no_clear"], "callback_data": "admin_reviews"}]
-        ]}
-        edit(chat_id, message_id, t["confirm_clear_reviews"], kb)
-        return
+        if data == "clear_reviews_confirm":
+            kb = {"inline_keyboard": [
+                [{"text": t["btn_yes_clear"], "callback_data": "do_clear_reviews"}],
+                [{"text": t["btn_no_clear"], "callback_data": "owner_reviews"}]
+            ]}
+            edit(chat_id, message_id, t["confirm_clear_reviews"], kb)
+            return
 
-    if data == "do_clear_reviews":
-        if user_id != ADMIN_ID: return
-        db.execute("DELETE FROM reviews")
-        db.commit()
-        send(chat_id, t["reviews_cleared"])
-        keyboard = {"inline_keyboard": [[{"text": "⬅️ В админку", "callback_data": "admin_menu"}]]}
-        edit(chat_id, message_id, "Готово.", keyboard)
-        return
+        if data == "do_clear_reviews":
+            db.execute("DELETE FROM reviews")
+            db.commit()
+            send(chat_id, t["reviews_cleared"])
+            keyboard = {"inline_keyboard": [[{"text": "⬅️ В панель", "callback_data": "owner_menu"}]]}
+            edit(chat_id, message_id, "Готово.", keyboard)
+            return
 
-    # --- АДМИН: СБРОС СТАТИСТИКИ ---
-    if data == "admin_reset":
-        if user_id != ADMIN_ID: return
-        user_states[user_id] = {"status": "admin_reset_user"}
-        keyboard = {"inline_keyboard": [[{"text": "⬅️ Отмена", "callback_data": "admin_menu"}]]}
-        edit(chat_id, message_id, t["admin_reset_prompt"], keyboard)
-        return
+        if data == "owner_reset":
+            user_states[user_id] = {"status": "owner_reset_user"}
+            keyboard = {"inline_keyboard": [[{"text": "⬅️ Отмена", "callback_data": "owner_menu"}]]}
+            edit(chat_id, message_id, t["owner_reset_prompt"], keyboard)
+            return
+            
+        if data == "owner_stats":
+            today = time.strftime('%Y-%m-%d')
+            stats = db.execute("SELECT SUM(price), COUNT(*) FROM orders WHERE status='paid' AND date LIKE ?", (f"{today}%",)).fetchone()
+            turnover = stats[0] if stats[0] is not None else 0
+            count = stats[1] if stats[1] is not None else 0
+            users_count = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            
+            keyboard = {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "owner_menu"}]]}
+            edit(chat_id, message_id, t["owner_stats"].format(turnover=turnover, orders_count=count, users_count=users_count), keyboard)
+            return
 
+        if data == "owner_logs":
+            rows = db.execute("SELECT buyer_username, item_type, amount, price FROM orders WHERE status='paid' ORDER BY id DESC LIMIT 10").fetchall()
+            logs = ""
+            for r in rows:
+                item = f"{r[2]} ⭐" if r[1] == "stars" else f"Prem {r[2]}м"
+                logs += f"@{r[0]} купил {item} за {r[3]} ₽\n"
+            if not logs: logs = "Покупок пока нет."
+            
+            keyboard = {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "owner_menu"}]]}
+            edit(chat_id, message_id, t["owner_logs"].format(logs=logs), keyboard)
+            return
+
+        if data == "owner_broadcast":
+            user_states[user_id] = {"status": "owner_broadcast"}
+            keyboard = {"inline_keyboard": [[{"text": "⬅️ Отмена", "callback_data": "owner_menu"}]]}
+            edit(chat_id, message_id, t["owner_broadcast"], keyboard)
+            return
+            
+        if data == "owner_menu":
+            user_states.pop(user_id, None)
+            keyboard = {"inline_keyboard": [
+                [{"text": "📊 Статистика", "callback_data": "owner_stats"}],
+                [{"text": "🧾 Последние покупки", "callback_data": "owner_logs"}],
+                [{"text": "➕ Создать промокод", "callback_data": "owner_new_promo"}],
+                [{"text": "📢 Сделать рассылку", "callback_data": "owner_broadcast"}],
+                [{"text": t["owner_reset_user"], "callback_data": "owner_reset"}],
+                [{"text": t["btn_users_list"], "callback_data": "owner_users:1"}],
+                [{"text": t["btn_reviews_admin"], "callback_data": "owner_reviews"}],
+                [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
+            ]}
+            edit(chat_id, message_id, t["owner_panel"], keyboard)
+            return
+
+        if data == "owner_new_promo":
+            user_states[user_id] = {"status": "owner_create_promo"}
+            keyboard = {"inline_keyboard": [[{"text": "⬅️ Отмена", "callback_data": "owner_menu"}]]}
+            edit(chat_id, message_id, "Введи текст нового промокода (например, NY2025):", keyboard)
+            return
+
+        # Управление заказами (только владелец)
+        if data.startswith("confirm:"):
+            order_id = data.split(":", 1)[1]
+            order = db.execute("SELECT buyer, amount, recipient, item_type, price, status FROM orders WHERE id = ?", (order_id,)).fetchone()
+            if not order or order[5] != "waiting_check": return
+                
+            buyer_id, amount, recipient, item_type, price, _ = order
+            db.execute("UPDATE orders SET status='paid' WHERE id=?", (order_id,))
+            db.commit()
+            
+            stars_to_add = amount if item_type == "stars" else 0
+            got_loyalty = add_purchase(buyer_id, stars_to_add, price)
+            
+            clean_username = recipient.replace("@", "")
+            if item_type == "stars":
+                fragment_link = f"https://fragment.com/stars/buy?recipient=@{clean_username}&quantity={amount}"
+                caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{buyer_id}\n🎯 Получатель: {recipient}\n🌟 Количество: {amount} ⭐\n\n👇 **Ссылка для выдачи:**\n{fragment_link}"
+                kb = {"inline_keyboard": [
+                    [{"text": "🛒 Купить на Fragment", "url": fragment_link}], 
+                    [{"text": "⏳ Задержка (уведомить клиента)", "callback_data": f"delay:{buyer_id}"}],
+                    [{"text": "✅ Отметить как выданное", "callback_data": f"delivered:{order_id}"}]
+                ]}
+            else:
+                caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{buyer_id}\n🎯 Получатель: {recipient}\n💎 Premium: {amount} мес.\n\n⚠️ Выдай вручную."
+                kb = {"inline_keyboard": [
+                    [{"text": "⏳ Задержка (уведомить клиента)", "callback_data": f"delay:{buyer_id}"}],
+                    [{"text": "✅ Отметить как выданное", "callback_data": f"delivered:{order_id}"}]
+                ]}
+
+            try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": caption_text, "reply_markup": kb})
+            except: pass
+            
+            buyer_lang = get_lang(buyer_id)
+            buyer_t = TEXTS[buyer_lang]
+            item_name = f"{amount} ⭐" if item_type == "stars" else f"Telegram Premium ({amount} мес.)"
+            
+            try:
+                msg = f"🎉 Оплата подтверждена!\nТовар: {item_name}\nПолучатель: {recipient}\n\n⏳ Звезды будут зачислены в ближайшее время (до 5 минут). Спасибо за покупку! 🎄\n\n"
+                msg += buyer_t["order_completed_ask_review"]
+                kb_buyer = {"inline_keyboard": [[{"text": "✍️ Оставить отзыв", "callback_data": "choose_review_type"}]]}
+                send(buyer_id, msg, kb_buyer)
+                if got_loyalty: send(buyer_id, buyer_t["discount_loyalty"])
+            except: pass
+            return
+
+        if data.startswith("delay:"):
+            buyer_id = int(data.split(":", 1)[1])
+            buyer_lang = get_lang(buyer_id)
+            buyer_t = TEXTS[buyer_lang]
+            
+            try:
+                send(buyer_id, buyer_t["delay_msg"])
+                answer_callback(query["id"], "Уведомление отправлено клиенту!")
+            except: pass
+            return
+
+        if data.startswith("delivered:"):
+            order_id = data.split(":", 1)[1]
+            try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"✅ Заказ {order_id} успешно выдан клиенту!"})
+            except: pass
+            return
+
+        if data.startswith("reject:"):
+            order_id = data.split(":", 1)[1]
+            order = db.execute("SELECT buyer, status FROM orders WHERE id = ?", (order_id,)).fetchone()
+            if not order or order[1] != "waiting_check": return
+            
+            buyer_id = order[0]
+            db.execute("UPDATE orders SET status='rejected' WHERE id=?", (order_id,))
+            db.commit()
+            try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"❌ Чек отклонен. Заказ {order_id}."})
+            except: pass
+            send(buyer_id, TEXTS[get_lang(buyer_id)]["receipt_rejected"])
+            return
+
+    # --- ПАНЕЛЬ АДМИНА (ТОЛЬКО ПРОСМОТР) ---
+    if user_id in ADMINS_LIST:
+        if data == "admin_stats":
+            today = time.strftime('%Y-%m-%d')
+            stats = db.execute("SELECT SUM(price), COUNT(*) FROM orders WHERE status='paid' AND date LIKE ?", (f"{today}%",)).fetchone()
+            turnover = stats[0] if stats[0] is not None else 0
+            count = stats[1] if stats[1] is not None else 0
+            
+            keyboard = {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "admin_menu"}]]}
+            edit(chat_id, message_id, t["admin_stats"].format(turnover=turnover, orders_count=count), keyboard)
+            return
+
+        if data == "admin_new_orders":
+            rows = db.execute("SELECT id, buyer_username, item_type, amount, price, recipient FROM orders WHERE status='waiting_check' ORDER BY id ASC").fetchall()
+            orders_text = ""
+            for r in rows:
+                item = f"{r[3]} ⭐" if r[2] == "stars" else f"Prem {r[3]}м"
+                orders_text += f"🆔 {r[0]}\n👤 @{r[1]}\n🎯 {r[5]}\n🎁 {item} | 💵 {r[4]} ₽\n\n"
+            if not orders_text: orders_text = "Новых заказов нет."
+            
+            keyboard = {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "admin_menu"}]]}
+            edit(chat_id, message_id, t["admin_new_orders"].format(orders_text=orders_text), keyboard)
+            return
+
+        if data == "admin_menu":
+            user_states.pop(user_id, None)
+            keyboard = {"inline_keyboard": [
+                [{"text": "📊 Статистика", "callback_data": "admin_stats"}],
+                [{"text": "🆕 Новые заказы", "callback_data": "admin_new_orders"}],
+                [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
+            ]}
+            edit(chat_id, message_id, t["admin_panel"], keyboard)
+            return
+
+    # --- ОСТАЛЬНЫЕ КНОПКИ (ПОЛЬЗОВАТЕЛИ) ---
     if data == "accept_rules":
         db.execute("UPDATE users SET accepted_rules = 1 WHERE user_id = ?", (user_id,))
         db.commit()
@@ -796,53 +961,6 @@ def handle_callback(query):
         if state.get("status") == "waiting_username":
             keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "catalog"}]]}
             edit(chat_id, message_id, t["ask_friend_username"], keyboard)
-        return
-
-    if data == "admin_stats":
-        if user_id != ADMIN_ID: return
-        today = time.strftime('%Y-%m-%d')
-        stats = db.execute("SELECT SUM(price), COUNT(*) FROM orders WHERE status='paid' AND date LIKE ?", (f"{today}%",)).fetchone()
-        turnover = stats[0] if stats[0] else 0
-        count = stats[1] if stats[1] else 0
-        
-        keyboard = {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "admin_menu"}]]}
-        edit(chat_id, message_id, t["admin_stats"].format(turnover=turnover, orders_count=count), keyboard)
-        return
-
-    if data == "admin_logs":
-        if user_id != ADMIN_ID: return
-        rows = db.execute("SELECT buyer_username, item_type, amount, price FROM orders WHERE status='paid' ORDER BY id DESC LIMIT 10").fetchall()
-        logs = ""
-        for r in rows:
-            item = f"{r[2]} ⭐" if r[1] == "stars" else f"Prem {r[2]}м"
-            logs += f"@{r[0]} купил {item} за {r[3]} ₽\n"
-        if not logs: logs = "Покупок пока нет."
-        
-        keyboard = {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "admin_menu"}]]}
-        edit(chat_id, message_id, t["admin_logs"].format(logs=logs), keyboard)
-        return
-
-    if data == "admin_broadcast":
-        if user_id != ADMIN_ID: return
-        user_states[user_id] = {"status": "admin_broadcast"}
-        keyboard = {"inline_keyboard": [[{"text": "⬅️ Отмена", "callback_data": "admin_menu"}]]}
-        edit(chat_id, message_id, t["admin_broadcast"], keyboard)
-        return
-        
-    if data == "admin_menu":
-        if user_id != ADMIN_ID: return
-        user_states.pop(user_id, None)
-        keyboard = {"inline_keyboard": [
-            [{"text": "📊 Статистика за сегодня", "callback_data": "admin_stats"}],
-            [{"text": "🧾 Последние покупки", "callback_data": "admin_logs"}],
-            [{"text": "➕ Создать промокод", "callback_data": "admin_new_promo"}],
-            [{"text": "📢 Сделать рассылку", "callback_data": "admin_broadcast"}],
-            [{"text": t["admin_reset_user"], "callback_data": "admin_reset"}],
-            [{"text": t["btn_users_list"], "callback_data": "admin_users:1"}],
-            [{"text": t["btn_reviews_admin"], "callback_data": "admin_reviews"}],
-            [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
-        ]}
-        edit(chat_id, message_id, t["admin_panel"], keyboard)
         return
 
     if data == "support_menu":
@@ -912,7 +1030,6 @@ def handle_callback(query):
         return
 
     if data == "choose_review_type":
-        # Проверка: писал ли он уже покупки?
         if not has_purchases(user_id):
             send(chat_id, t["review_only_after_purchase"])
             return
@@ -940,13 +1057,6 @@ def handle_callback(query):
         user_states[user_id] = {"status": "user_enter_promo"}
         keyboard = {"inline_keyboard": [[{"text": t["btn_back"], "callback_data": "profile"}]]}
         edit(chat_id, message_id, t["ask_promo"], keyboard)
-        return
-
-    if data == "admin_new_promo":
-        if user_id != ADMIN_ID: return
-        user_states[user_id] = {"status": "admin_create_promo"}
-        keyboard = {"inline_keyboard": [[{"text": t["btn_back_menu"], "callback_data": "admin_menu"}]]}
-        edit(chat_id, message_id, "Введи текст нового промокода (например, NY2025):", keyboard)
         return
 
     if data == "custom_stars":
@@ -1026,84 +1136,6 @@ def handle_callback(query):
         send(chat_id, t["send_receipt"])
         return
 
-    if data.startswith("confirm:"):
-        if user_id != ADMIN_ID: return
-        order_id = data.split(":", 1)[1]
-        order = db.execute("SELECT buyer, amount, recipient, item_type, price, status FROM orders WHERE id = ?", (order_id,)).fetchone()
-        if not order or order[5] != "waiting_check": return
-            
-        buyer_id, amount, recipient, item_type, price, _ = order
-        db.execute("UPDATE orders SET status='paid' WHERE id=?", (order_id,))
-        db.commit()
-        
-        stars_to_add = amount if item_type == "stars" else 0
-        got_loyalty = add_purchase(buyer_id, stars_to_add, price)
-        
-        clean_username = recipient.replace("@", "")
-        if item_type == "stars":
-            fragment_link = f"https://fragment.com/stars/buy?recipient=@{clean_username}&quantity={amount}"
-            caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{buyer_id}\n🎯 Получатель: {recipient}\n🌟 Количество: {amount} ⭐\n\n👇 **Ссылка для выдачи:**\n{fragment_link}"
-            kb = {"inline_keyboard": [
-                [{"text": "🛒 Купить на Fragment", "url": fragment_link}], 
-                [{"text": "⏳ Задержка (уведомить клиента)", "callback_data": f"delay:{buyer_id}"}],
-                [{"text": "✅ Отметить как выданное", "callback_data": f"delivered:{order_id}"}]
-            ]}
-        else:
-            caption_text = f"✅ Чек подтвержден. Заказ {order_id}.\n\n🎁 Покупатель: @{buyer_id}\n🎯 Получатель: {recipient}\n💎 Premium: {amount} мес.\n\n⚠️ Выдай вручную."
-            kb = {"inline_keyboard": [
-                [{"text": "⏳ Задержка (уведомить клиента)", "callback_data": f"delay:{buyer_id}"}],
-                [{"text": "✅ Отметить как выданное", "callback_data": f"delivered:{order_id}"}]
-            ]}
-
-        try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": caption_text, "reply_markup": kb})
-        except: pass
-        
-        buyer_lang = get_lang(buyer_id)
-        buyer_t = TEXTS[buyer_lang]
-        item_name = f"{amount} ⭐" if item_type == "stars" else f"Telegram Premium ({amount} мес.)"
-        
-        try:
-            msg = f"🎉 Оплата подтверждена!\nТовар: {item_name}\nПолучатель: {recipient}\n\n⏳ Звезды будут зачислены в ближайшее время (до 5 минут). Спасибо за покупку! 🎄\n\n"
-            msg += buyer_t["order_completed_ask_review"]
-            kb_buyer = {"inline_keyboard": [[{"text": "✍️ Оставить отзыв", "callback_data": "choose_review_type"}]]}
-            send(buyer_id, msg, kb_buyer)
-            if got_loyalty: send(buyer_id, buyer_t["discount_loyalty"])
-        except: pass
-        return
-
-    if data.startswith("delay:"):
-        if user_id != ADMIN_ID: return
-        buyer_id = int(data.split(":", 1)[1])
-        buyer_lang = get_lang(buyer_id)
-        buyer_t = TEXTS[buyer_lang]
-        
-        try:
-            send(buyer_id, buyer_t["delay_msg"])
-            answer_callback(query["id"], "Уведомление отправлено клиенту!")
-        except: pass
-        return
-
-    if data.startswith("delivered:"):
-        if user_id != ADMIN_ID: return
-        order_id = data.split(":", 1)[1]
-        try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"✅ Заказ {order_id} успешно выдан клиенту!"})
-        except: pass
-        return
-
-    if data.startswith("reject:"):
-        if user_id != ADMIN_ID: return
-        order_id = data.split(":", 1)[1]
-        order = db.execute("SELECT buyer, status FROM orders WHERE id = ?", (order_id,)).fetchone()
-        if not order or order[1] != "waiting_check": return
-        
-        buyer_id = order[0]
-        db.execute("UPDATE orders SET status='rejected' WHERE id=?", (order_id,))
-        db.commit()
-        try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"❌ Чек отклонен. Заказ {order_id}."})
-        except: pass
-        send(buyer_id, TEXTS[get_lang(buyer_id)]["receipt_rejected"])
-        return
-
 # =========================
 # САМОВОССТАНОВЛЕНИЕ И ЗАПУСК
 # =========================
@@ -1138,7 +1170,7 @@ def main():
                     
                     try:
                         error_trace = traceback.format_exc()
-                        send(ADMIN_ID, f"⚠️ **ОШИБКА В БОТЕ**\n\n{error_trace[-1000:]}")
+                        send(OWNER_ID, f"⚠️ **ОШИБКА В БОТЕ**\n\n{error_trace[-1000:]}")
                     except: pass
 
         except KeyboardInterrupt:
