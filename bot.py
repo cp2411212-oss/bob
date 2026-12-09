@@ -16,11 +16,12 @@ TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
 OWNER_ID = 8930073392
 
 CARD_NUMBER = "2202208901932930"
-BANK_NAME = "Сбер"
+BANK_NAME = "Сбербанк"
 RECIPIENT_NAME = "Александр Т."
 SUPPORT_USERNAME = "@tvorkov"
 CHANNEL_LINK = "https://t.me/piaterockastars" 
-CHANNEL_ID = "@PIATEROCKASTARS"
+CHANNEL_ID = "@PIATEROCKASTARS"           # ID канала для обязательной подписки
+REVIEWS_CHANNEL_ID = "@otpatorocka"   # ID канала для публикации отзывов
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -63,7 +64,8 @@ def calc_price(stars):
 
 TEXTS = {
     "ru": {
-        "welcome": "🎄 **С наступающим Новым Годом!** 🎅\n\n❄️ Добро пожаловать в **Пятёрочка Stars**! ⛄\nВыбери, что хочешь купить:",
+        # Имя покупателя в приветствии
+        "welcome": "🎄 **С наступающим Новым Годом, {name}!** 🎅\n\n❄️ Добро пожаловать в **Пятёрочка Stars**! ⛄\nВыбери, что хочешь купить:",
         "btn_catalog": "🛒 Выбрать товар", "btn_custom": "⭐ Свое кол-во звезд", "btn_repeat": "🔁 Повторить заказ",
         "btn_profile": "👤 Мой профиль", "btn_my_orders": "🧾 Мои заказы", "btn_reviews": "⭐ Отзывы", "btn_rules": "📜 Правила",
         "btn_support": "🆘 Поддержка", "btn_lang": "🌐 Язык / Language", "btn_back": "⬅️ Назад", "btn_back_menu": "⬅️ Назад в меню",
@@ -150,110 +152,24 @@ TEXTS = {
         "admin_hello": "⚙️ **Привет, админ {name}!**\n\n👤 Юзернейм: @{username}\n🛡 Статус: Админ\n\n☕️ Предлагаю выпить газявой и похрустеть кириками!",
         "admin_stats": "📊 Оборот за сегодня: **{turnover} ₽**\n🛍 Заказов сегодня: {orders_count}",
         "admin_new_orders": "🆕 **Новые заказы (ожидают проверки):**\n\n{orders_text}",
-    },
-    "en": {
-        "welcome": "🎄 **Happy New Year!** 🎅\n\n❄️ Welcome to **Pyaterochka Stars**! ⛄\nChoose what you want to buy:",
-        "btn_catalog": "🛒 Choose Product", "btn_custom": "⭐ Custom amount of stars", "btn_repeat": "🔁 Repeat order",
-        "btn_profile": "👤 My Profile", "btn_my_orders": "🧾 My Orders", "btn_reviews": "⭐ Reviews", "btn_rules": "📜 Store Rules",
-        "btn_support": "🆘 Support", "btn_lang": "🌐 Язык / Language", "btn_back": "⬅️ Back", "btn_back_menu": "⬅️ Back to menu",
-        "btn_receipt": "📸 I paid, send receipt", "btn_subscribe": "📢 Subscribe to channel", "btn_check_sub": "✅ I subscribed",
-        
-        "cat_choice": "🎁 **Choose product category:**",
-        "btn_stars_cat": "⭐ Stars",
-        "btn_prem_cat": "💎 Telegram Premium",
-        
-        "stars_title": "🎄 **Pyaterochka Stars** 🎅\n\n🌟 Choose star pack:",
-        "prem_title": "🎄 **Pyaterochka Stars** 🎅\n\n💎 Choose Premium subscription:",
-        
-        "ask_custom_amount": "🔢 How many stars do you want to buy?\n\n(Min 50. Price from 1.54₽ to 1.44₽ per star) ❄️",
-        "invalid_amount": "⚠️ Enter a number 50 or greater. No letters or spaces.",
-        "choose_recipient": "🎅 Great! Who to send to?\n\nChoose an option below:",
-        "btn_send_me": "👤 Send to myself", "btn_send_friend": "👥 Send to a friend",
-        "ask_friend_username": "👥 Enter friend's username (e.g., @username) or numeric ID:",
-        "invalid_user": "⚠️ Invalid format! Enter @username or numeric ID.",
-        "pay_stars": "🎁 Recipient: {recipient}\n🌟 Item: {amount} ⭐\n💰 Discount: {discount}%\n💵 Total: {final_price} ₽\n\n💳 Payment details:\nBank: {bank}\nRecipient: {name}\nCard: {card}\n\nAfter payment, click the button below. ⛄",
-        "pay_prem": "🎁 Recipient: {recipient}\n💎 Item: Telegram Premium ({months} mo.)\n💰 Discount: {discount}%\n💵 Total: {final_price} ₽\n\n💳 Payment details:\nBank: {bank}\nRecipient: {name}\nCard: {card}\n\nAfter payment, click the button below. ⛄",
-        "send_receipt": "📸 Send a photo (screenshot) of the receipt here.",
-        "receipt_ok": "✅ Receipt sent for verification!\n\n⏳ Order is processing. Please wait up to 15 minutes. 🎄",
-        "receipt_rejected": "❌ Admin could not confirm payment.\n\nPlease send the receipt again or contact support: " + SUPPORT_USERNAME,
-        "only_photo": "⚠️ Please send a photo (screenshot), not a video or file.",
-        "already_sent": "⚠️ You already sent a receipt! Please wait.",
-        "choose_lang": "🌐 Choose language / Выбери язык:", "lang_set": "🇬🇧 Language set: English",
-        "sub_granted": "🎉 Thanks for subscribing! You got 1% discount for your next purchase.", "sub_already": "😊 You're already subscribed and discount is active!",
-        "discount_loyalty": "🎁 For every 3rd purchase you get 5% discount!",
-        "profile_text": "👤 Your Profile\n\n🌟 Stars bought: {stars}\n💵 Rubles spent: {rub}\n🛍 Total purchases: {purchases}\n\n🎟 Promo status: {promo_status}\n\n🔗 **Referral System:**\n👥 Referrals: {refs}\n⭐ Ref stars balance: {ref_stars} / 43\n\nYour invite link:\n`https://t.me/{bot_name}?start=ref_{user_id}`",
-        "promo_active": "✅ Active (+3% for 1 purchase)", "promo_inactive": "❌ Not activated",
-        "ask_promo": "🎟 Enter promo code in chat:", "promo_invalid": "❌ Invalid or used promo code.",
-        "promo_success": "✅ Promo applied! 3% discount will expire after your next purchase.", "promo_limit": "⚠️ Too many promo attempts. Try later.",
-        "orders_history": "🧾 Your orders:\n\n{orders_text}", "orders_empty": "You have no orders yet.",
-        "order_item": "🎁 {item_name} to {recipient}\n💰 {price} ₽ | Status: {status}\n\n",
-        "status_waiting": "⏳ Pending", "status_paid": "✅ Completed", "status_rejected": "❌ Rejected",
-        "ref_new_user": "🎉 You joined by invitation! Your friend gets +0.5 ⭐ once you subscribe to the channel.",
-        "ref_reward": "🎁 Your friend subscribed! +0.5 ⭐ added to your referral balance.",
-        "ref_goal_reached": "🎉 Congratulations! You reached 43 referral stars. They are added to your profile!",
-        "check_sub_ref": "⚠️ To give your friend the bonus, please subscribe to the channel and click the button below:",
-        "rules_text": "📜 **Pyaterochka Stars Store Rules**\n\n1. **Honesty:** We work honestly, no money for undelivered goods.\n2. **Night delays:** From 02:00 to 08:00 MSK delays are possible.\n3. **Beta testing:** Bot is in beta.\n4. **Refund:** In case of failure, the admin refunds in full.\n5. **Details errors:** If you transferred money to another account or specified the wrong username — we are not responsible for this. If you realize you made a mistake with the username, contact support as soon as possible before the order is fulfilled!\n\nThank you for choosing us! 🎄🎅",
-        "ask_review": "✍️ Write your review (maximum 100 characters).", 
-        "review_thanks": "🙏 Thank you for your review! Your opinion is very important to us. We will be waiting for you again! 🎄",
-        "review_too_long": "⚠️ Review is too long! Please write no more than 100 characters.",
-        "review_only_after_purchase": "⚠️ Only users who have made at least one purchase can leave reviews. And only once!",
-        "reviews_menu_title": "⭐ **Reviews Section**\n\nHere you can read reviews from other customers or leave your own.",
-        "btn_read_reviews": "📖 Read reviews", "btn_write_review": "✍️ Write a review", "no_reviews": "No reviews yet. Be the first! 😉",
-        "reviews_list": "⭐ **Customer Reviews (Page {page}/{total}):**\n\n{reviews_text}",
-        "order_completed_ask_review": "🎉 **Your order is completed!**\nThank you for shopping at Pyaterochka Stars!\n\nPlease leave a review about our service. Your opinion is important to us! 👇",
-        "btn_anon_review": "🕵️ Anonymous review", "btn_public_review": "👤 Public review", "choose_review_type": "How do you want to leave a review?",
-        "error_restarted": "⚠️ A small error occurred. I fixed it and returned you to the menu!",
-        "btn_faq": "❓ FAQ", "btn_support_chat": "💬 Contact Support",
-        "support_title": "🆘 **Support**\n\nBefore writing to us, please check the FAQ. You might find the answer there!",
-        "faq_text": "❓ **Frequently Asked Questions**\n\n**1. How long does delivery take?**\nUsually up to 15 minutes. At night, orders may take longer.\n\n**2. What if I made a mistake with the username?**\nContact support immediately! If the order hasn't been delivered yet, we can cancel or change the recipient.\n\n**3. The bot doesn't accept my receipt. Why?**\nMake sure you send a photo (screenshot), not text or a file. Also, check that the transfer amount matches the order.\n\n**4. How do discounts work?**\nWe have a 5% discount on every 3rd purchase, 1% for channel subscription, and 3% promo codes (valid for 1 purchase).\n\n**5. How to get free stars?**\nInvite friends using the referral link in your profile! You get 0.5 stars per friend. Once you reach 43, they are added to your account.\n\n**6. I paid but the order was cancelled.**\nThis happens in extreme cases. Contact support, we will refund you in full.\n\nIf you don't see an answer, click the button below 👇",
-        
-        "owner_panel": "👑 **Owner Panel**\n\nChoose an action:",
-        "owner_hello": "👑 **Hello, {name}!**\n\n👤 Username: @{username}\n🛡 Status: Owner\n\n☕️ I suggest drinking some soda and crunching on crackers while I calculate the stats!",
-        "owner_stats": "📊 Today's turnover: **{turnover} ₽**\n🛍 Orders today: {orders_count}\n👥 Total users in bot: {users_count}",
-        "owner_logs": "🧾 **Last 10 purchases:**\n\n{logs}",
-        "owner_broadcast": "📢 Enter text for broadcast:",
-        "owner_broadcast_ok": "✅ Broadcast started! It will be received by {count} users.",
-        "owner_reset_user": "🔄 Reset user stats",
-        "owner_reset_prompt": "Enter @username or ID of the user to reset:",
-        "owner_reset_done": "✅ Stats for {user} have been reset.",
-        "owner_reset_fail": "❌ User not found in database.",
-        "owner_reviews_title": "⭐ **Manage Reviews**\nTotal reviews: {count}",
-        "btn_clear_reviews": "🗑 Delete all reviews",
-        "confirm_clear_reviews": "⚠️ **Are you sure you want to delete all reviews?** This action is irreversible.",
-        "btn_yes_clear": "✅ Yes, delete all",
-        "btn_no_clear": "❌ Cancel",
-        "reviews_cleared": "✅ All reviews have been deleted!",
-        "owner_users_title": "👥 **Users (Page {page}/{total}):**\n\n{users_text}",
-        "btn_users_list": "👥 Users list",
-        "btn_reviews_admin": "⭐ Manage Reviews",
-        
-        "btn_admins_list": "🛡 Manage Admins",
-        "owner_admins_title": "🛡 **Admin List:**\n\n{admins_text}",
-        "btn_add_admin": "➕ Add Admin (by ID)",
-        "ask_admin_id": "Enter user ID to make them an admin:",
-        "admin_added": "✅ User {user} is now an admin!",
-        "admin_not_found": "❌ User not found in database (they must start the bot first).",
-        
-        "admin_panel": "⚙️ **Admin Panel**\n\nChoose an action:",
-        "admin_hello": "⚙️ **Hello, admin {name}!**\n\n👤 Username: @{username}\n🛡 Status: Admin\n\n☕️ I suggest drinking some soda and crunching on crackers!",
-        "admin_stats": "📊 Today's turnover: **{turnover} ₽**\n🛍 Orders today: {orders_count}",
-        "admin_new_orders": "🆕 **New orders (pending):**\n\n{orders_text}",
     }
 }
 
 # =========================
-# БАЗА ДАННЫХ
+# БАЗА ДАННЫХ (ПРИНУДИТЕЛЬНОЕ ОБНОВЛЕНИЕ)
 # =========================
 def init_db():
     try:
         global db
         db = sqlite3.connect(DB_PATH, check_same_thread=False)
-        db.execute("CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, buyer INTEGER, buyer_username TEXT, recipient TEXT, item_type TEXT, amount INTEGER, price INTEGER, status TEXT, receipt_photo TEXT, date TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
-        db.execute("CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, lang TEXT, username TEXT, first_name TEXT)")
+        
+        db.execute("CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, buyer INTEGER, buyer_username TEXT, recipient TEXT, item_type TEXT, amount INTEGER, price INTEGER, status TEXT, receipt_photo TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS users (user_id INTEGER PRIMARY KEY, lang TEXT)")
         db.execute("CREATE TABLE IF NOT EXISTS promo_codes (code TEXT PRIMARY KEY, is_used INTEGER DEFAULT 0)")
-        db.execute("CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, text TEXT, is_anon INTEGER DEFAULT 0, date TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+        db.execute("CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, text TEXT, date TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
         db.execute("CREATE TABLE IF NOT EXISTS admins (user_id INTEGER PRIMARY KEY)")
         
+        # Принудительно добавляем колонки, которых может не быть в старой БД
         cols = [
             ("users", "purchases", "INTEGER DEFAULT 0"),
             ("users", "has_sub_discount", "INTEGER DEFAULT 0"),
@@ -436,10 +352,10 @@ def main_menu_kb(user_id):
     ])
     return {"inline_keyboard": buttons}
 
-def show_main_menu(chat_id, message_id, user_id, notify_loyalty=False):
+def show_main_menu(chat_id, message_id, user_id, notify_loyalty=False, name=""):
     lang = get_lang(user_id)
     t = TEXTS[lang]
-    text = t["welcome"]
+    text = t["welcome"].format(name=name)
     if notify_loyalty: text = f"{t['discount_loyalty']}\n\n" + text
     edit(chat_id, message_id, text, main_menu_kb(user_id))
 
@@ -526,7 +442,7 @@ def handle_message(message):
     user_id = message["from"]["id"]
     text = message.get("text", "")
     username = message["from"].get("username", "нет_юзернейма")
-    first_name = message["from"].get("first_name", "Без имени")
+    first_name = message["from"].get("first_name", "друг")
     state = user_states.get(user_id, {})
     lang = get_lang(user_id)
     t = TEXTS[lang]
@@ -539,6 +455,7 @@ def handle_message(message):
         send(chat_id, t["only_photo"])
         return
 
+    # --- ВЛАДЕЛЕЦ: СБРОС СТАТИСТИКИ ---
     if state.get("status") == "owner_reset_user" and user_id == OWNER_ID:
         target = text.strip()
         query = "SELECT user_id FROM users WHERE username = ? OR user_id = ?"
@@ -557,6 +474,7 @@ def handle_message(message):
         send(chat_id, "Готово.", keyboard)
         return
 
+    # --- ВЛАДЕЛЕЦ: ДОБАВЛЕНИЕ АДМИНА ---
     if state.get("status") == "owner_add_admin" and user_id == OWNER_ID:
         target = text.strip()
         if not target.isdigit():
@@ -580,6 +498,7 @@ def handle_message(message):
         send(chat_id, "Готово.", keyboard)
         return
 
+    # --- ВЛАДЕЛЕЦ: РАССЫЛКА ---
     if state.get("status") == "owner_broadcast" and user_id == OWNER_ID:
         users = db.execute("SELECT user_id FROM users").fetchall()
         count = 0
@@ -594,6 +513,7 @@ def handle_message(message):
         user_states.pop(user_id, None)
         return
 
+    # --- ВЛАДЕЛЕЦ: СОЗДАНИЕ ПРОМО ---
     if state.get("status") == "owner_create_promo" and user_id == OWNER_ID:
         code = text.strip().upper()
         if len(code) < 3:
@@ -607,6 +527,7 @@ def handle_message(message):
         user_states.pop(user_id, None)
         return
 
+    # --- ПОЛЬЗОВАТЕЛЬ: ПРОМОКОД ---
     if state.get("status") == "user_enter_promo":
         attempts = promo_attempts.get(user_id, 0)
         if attempts >= 5:
@@ -630,6 +551,7 @@ def handle_message(message):
         user_states.pop(user_id, None)
         return
 
+    # --- ОТЗЫВ И ПУБЛИКАЦИЯ В КАНАЛ ---
     if state.get("status") == "waiting_review":
         if len(text) > 100:
             send(chat_id, t["review_too_long"])
@@ -641,12 +563,21 @@ def handle_message(message):
         db.execute("INSERT INTO reviews (user_id, username, text, is_anon) VALUES (?, ?, ?, ?)", (user_id, display_name, safe_text, is_anon))
         db.commit()
         
+        # Отправляем отзыв владельцу
         review_text = f"⭐ НОВЫЙ ОТЗЫВ ⭐\n\nОт: {display_name} (ID: {user_id})\n\nТекст: {safe_text}"
         send(OWNER_ID, review_text)
         
+        # Публикуем отзыв в отдельный канал (если указан ID)
+        if REVIEWS_CHANNEL_ID and REVIEWS_CHANNEL_ID != "-1001234567890":
+            try:
+                channel_post = f"⭐ **Новый отзыв!**\n\n👤 **Автор:** {display_name}\n💬 **Текст:** {safe_text}"
+                send(REVIEWS_CHANNEL_ID, channel_post)
+            except Exception as e:
+                print(f"Ошибка публикации отзыва в канал: {e}")
+        
         send(chat_id, t["review_thanks"])
         user_states.pop(user_id, None)
-        res = send(chat_id, t["welcome"], main_menu_kb(user_id))
+        res = send(chat_id, t["welcome"].format(name=safe_first_name), main_menu_kb(user_id))
         if res: msg_ids[user_id] = res["message_id"]
         return
 
@@ -667,7 +598,7 @@ def handle_message(message):
             rules_formatted = t["rules_text"].replace("📜 **Правила магазина**", "").strip()
             send(chat_id, t["first_visit_rules"].format(rules=rules_formatted), kb)
         else:
-            res = send(chat_id, t["welcome"], main_menu_kb(user_id))
+            res = send(chat_id, t["welcome"].format(name=safe_first_name), main_menu_kb(user_id))
             if res: msg_ids[user_id] = res["message_id"]
         return
 
@@ -702,7 +633,7 @@ def handle_message(message):
     if text == "/cancel":
         user_states.pop(user_id, None)
         send(chat_id, "❌ Отменено. Возврат в меню.")
-        res = send(chat_id, t["welcome"], main_menu_kb(user_id))
+        res = send(chat_id, t["welcome"].format(name=safe_first_name), main_menu_kb(user_id))
         if res: msg_ids[user_id] = res["message_id"]
         return
 
@@ -796,6 +727,8 @@ def handle_callback(query):
     state = user_states.get(user_id, {})
     lang = get_lang(user_id)
     t = TEXTS[lang]
+    
+    first_name = query["from"].get("first_name", "друг")
 
     answer_callback(query["id"])
 
@@ -804,7 +737,7 @@ def handle_callback(query):
             db.execute("UPDATE users SET has_sub_discount = 1 WHERE user_id = ?", (user_id,))
             db.commit()
             send(chat_id, t["sub_granted"])
-            res = send(chat_id, t["welcome"], main_menu_kb(user_id))
+            res = send(chat_id, t["welcome"].format(name=first_name), main_menu_kb(user_id))
             if res: msg_ids[user_id] = res["message_id"]
         else:
             kb = {"inline_keyboard": [[{"text": t["btn_subscribe"], "url": CHANNEL_LINK}], [{"text": t["btn_check_sub"], "callback_data": "check_sub"}]]}
@@ -937,7 +870,7 @@ def handle_callback(query):
             
         if data == "owner_menu":
             user_states.pop(user_id, None)
-            text_hello = t["owner_hello"].format(name=query["from"].get("first_name", ""), username=query["from"].get("username", ""))
+            text_hello = t["owner_hello"].format(name=first_name, username=query["from"].get("username", ""))
             keyboard = {"inline_keyboard": [
                 [{"text": "📊 Статистика", "callback_data": "owner_stats"}],
                 [{"text": "🧾 Последние покупки", "callback_data": "owner_logs"}],
@@ -1061,7 +994,7 @@ def handle_callback(query):
 
         if data == "admin_menu":
             user_states.pop(user_id, None)
-            text_hello = t["admin_hello"].format(name=query["from"].get("first_name", ""), username=query["from"].get("username", ""))
+            text_hello = t["admin_hello"].format(name=first_name, username=query["from"].get("username", ""))
             keyboard = {"inline_keyboard": [
                 [{"text": "📊 Статистика", "callback_data": "admin_stats"}],
                 [{"text": "🆕 Новые заказы", "callback_data": "admin_new_orders"}],
@@ -1073,7 +1006,7 @@ def handle_callback(query):
     if data == "accept_rules":
         db.execute("UPDATE users SET accepted_rules = 1 WHERE user_id = ?", (user_id,))
         db.commit()
-        res = send(chat_id, "✅ Спасибо! Теперь вы можете пользоваться ботом.\n\n" + t["welcome"], main_menu_kb(user_id))
+        res = send(chat_id, "✅ Спасибо! Теперь вы можете пользоваться ботом.\n\n" + t["welcome"].format(name=first_name), main_menu_kb(user_id))
         if res: msg_ids[user_id] = res["message_id"]
         return
 
@@ -1116,13 +1049,13 @@ def handle_callback(query):
     if data == "check_ref_sub":
         pay_referral_bonus(user_id)
         send(chat_id, "✅ Спасибо! Бонус твоему другу начислен.")
-        res = send(chat_id, t["welcome"], main_menu_kb(user_id))
+        res = send(chat_id, t["welcome"].format(name=first_name), main_menu_kb(user_id))
         if res: msg_ids[user_id] = res["message_id"]
         return
 
     if data == "main_menu":
         user_states.pop(user_id, None)
-        show_main_menu(chat_id, message_id, user_id)
+        show_main_menu(chat_id, message_id, user_id, name=first_name)
         return
 
     if data == "rules":
@@ -1237,7 +1170,7 @@ def handle_callback(query):
 
     if data.startswith("set_lang_"):
         set_lang(user_id, data.split("_")[-1])
-        show_main_menu(chat_id, message_id, user_id)
+        show_main_menu(chat_id, message_id, user_id, name=first_name)
         return
 
     if data.startswith("buy:"):
