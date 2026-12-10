@@ -16,16 +16,18 @@ TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
 OWNER_ID = 8930073392
 
 CARD_NUMBER = "2202208901932930"
-BANK_NAME = "Сбер"
-RECIPIENT_NAME = "Александр Т."
+BANK_NAME = "Сбербанк"
+RECIPIENT_NAME = "Александр"
 SUPPORT_USERNAME = "@tvorkov"
-CHANNEL_LINK = "https://t.me/piaterockastars" 
-CHANNEL_ID = "@PIATEROCKASTARS"
 
-# Каналы и группы
-REVIEWS_CHANNEL_ID = "@otpatorocka"       # ID канала для отзывов
-REVIEWS_CHANNEL_LINK = "https://t.me/otpatorocka" # Ссылка на канал с отзывами
-ERROR_GROUP_ID = "@erorstars"           # ID группы для ошибок
+CHANNEL_ID = "@PIATEROCKASTARS"
+CHANNEL_LINK = "https://t.me/piaterockastars" 
+
+REVIEWS_CHANNEL_ID = "@otpatorocka"
+REVIEWS_CHANNEL_LINK = "https://t.me/otpatorocka"
+
+ERROR_GROUP_ID = "@erorstars"
+ERROR_GROUP_LINK = "https://t.me/erorstars"
 
 API = f"https://api.telegram.org/bot{TOKEN}/"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -136,12 +138,13 @@ TEXTS = {
     "owner_reset_prompt": "Введи @username или ID пользователя, чью статистику нужно обнулить:",
     "owner_reset_done": "✅ Статистика пользователя {user} успешно обнулена.",
     "owner_reset_fail": "❌ Пользователь не найден в базе.",
-    "owner_reviews_title": "⭐ **Управление отзывами**\nВсего отзывов: {count}",
-    "btn_clear_reviews": "🗑 Удалить все отзывы",
-    "confirm_clear_reviews": "⚠️ **Вы уверены, что хотите удалить все отзывы?** Это действие необратимо.",
+    "owner_reviews_title": "⭐ **Управление отзывами (Стр. {page}/{total}):**\n\n{reviews_text}",
+    "btn_clear_reviews": "🗑 Удалить ВСЕ отзывы",
+    "confirm_clear_reviews": "⚠️ **Вы уверены, что хотите удалить ВСЕ отзывы?** Это действие необратимо.",
     "btn_yes_clear": "✅ Да, удалить все",
     "btn_no_clear": "❌ Отмена",
     "reviews_cleared": "✅ Все отзывы успешно удалены!",
+    "review_deleted": "✅ Отзыв успешно удален!",
     "owner_users_title": "👥 **Пользователи (Стр. {page}/{total}):**\n\n{users_text}",
     "btn_users_list": "👥 Список пользователей",
     "btn_reviews_admin": "⭐ Управление отзывами",
@@ -158,8 +161,8 @@ TEXTS = {
     "discount_added": "✅ Пользователю {user} успешно выдана скидка 2%!",
     "discount_already": "⚠️ У пользователя уже есть активная скидка (промокод или выданная).",
     
-    "btn_errors_info": "🚨 ID группы для ошибок",
-    "errors_info_text": "🚨 Ошибки бота отправляются сюда:\n`{group_id}`\n\nЕсли тут указан неверный ID, ошибки будут приходить вам в личку.",
+    "btn_errors_info": "🚨 Группа для ошибок",
+    "errors_info_text": "🚨 Ошибки бота отправляются сюда:\n{group_link}\n\nЕсли тут указан неверный ID, ошибки будут приходить вам в личку.",
     
     "admin_panel": "⚙️ **Панель Админа**\n\nВыбери действие:",
     "admin_hello": "⚙️ **Привет, админ {name}!**\n\n👤 Юзернейм: @{username}\n🛡 Статус: Админ\n\n☕️ Предлагаю выпить газявой и похрустеть кириками!",
@@ -210,8 +213,12 @@ def get_user_info(user_id):
         db.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
         db.commit()
         row = db.execute("SELECT purchases, total_stars, total_spent, promo_discount, ref_count, ref_stars, accepted_rules FROM users WHERE user_id = ?", (user_id,)).fetchone()
-        return row if row else (0, 0, 0, 0, 0, 0.0, 0)
-    except: return (0, 0, 0, 0, 0, 0.0, 0)
+        if row:
+            return row
+        return (0, 0, 0, 0, 0, 0.0, 0)
+    except Exception as e:
+        print(f"Ошибка get_user_info: {e}")
+        return (0, 0, 0, 0, 0, 0.0, 0)
 
 def pay_referral_bonus(user_id):
     try:
@@ -221,6 +228,7 @@ def pay_referral_bonus(user_id):
         db.execute("UPDATE users SET ref_bonus_paid = 1 WHERE user_id = ?", (user_id,))
         db.execute("UPDATE users SET ref_stars = ref_stars + 0.5, ref_count = ref_count + 1 WHERE user_id = ?", (referrer_id,))
         db.commit()
+        
         ref_stars = db.execute("SELECT ref_stars FROM users WHERE user_id = ?", (referrer_id,)).fetchone()[0]
         if ref_stars >= 43:
             db.execute("UPDATE users SET total_stars = total_stars + 43, ref_stars = ref_stars - 43 WHERE user_id = ?", (referrer_id,))
@@ -235,11 +243,15 @@ def add_purchase(user_id, stars, rub):
         db.execute("UPDATE users SET purchases = purchases + 1, total_stars = total_stars + ?, total_spent = total_spent + ? WHERE user_id = ?", (stars, rub, user_id))
         db.execute("UPDATE users SET promo_discount = 0 WHERE user_id = ?", (user_id,))
         db.commit()
-        return get_user_info(user_id)[0] % 3 == 0
+        
+        row = db.execute("SELECT purchases FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        return row[0] % 3 == 0
     except: return False
 
 def get_discount(user_id):
-    purchases, _, _, promo_disc, _, _, _ = get_user_info(user_id)
+    row = get_user_info(user_id)
+    purchases = row[0]
+    promo_disc = row[3]
     loyalty_active = 5 if (purchases + 1) % 3 == 0 else 0
     return {"loyalty": loyalty_active, "promo": promo_disc, "total": loyalty_active + promo_disc}
 
@@ -383,7 +395,8 @@ def show_catalog_premium(chat_id, message_id, user_id):
     edit(chat_id, message_id, cat_text, {"inline_keyboard": buttons})
 
 def show_profile(chat_id, message_id, user_id):
-    purchases, _, stars, rub, promo, refs, ref_stars, _ = get_user_info(user_id)
+    row = get_user_info(user_id)
+    purchases, _, stars, rub, promo, refs, ref_stars = row 
     promo_status = TEXTS["promo_active"] if promo > 0 else TEXTS["promo_inactive"]
     text = TEXTS["profile_text"].format(stars=stars, rub=rub, purchases=purchases, promo_status=promo_status, refs=refs, ref_stars=ref_stars, bot_name=BOT_USERNAME, user_id=user_id)
     keyboard = {"inline_keyboard": [[{"text": TEXTS["btn_my_orders"], "callback_data": "my_orders"}], [{"text": "🎟 Ввести промокод", "callback_data": "enter_promo"}], [{"text": TEXTS["btn_back_menu"], "callback_data": "main_menu"}]]}
@@ -553,10 +566,9 @@ def handle_message(message):
         review_text = f"⭐ НОВЫЙ ОТЗЫВ ⭐\n\nОт: {display_name} (ID: {user_id})\n\nТекст: {safe_text}"
         send(OWNER_ID, review_text)
         
-        if REVIEWS_CHANNEL_ID and REVIEWS_CHANNEL_ID != "-1001234567890":
-            try:
-                send(REVIEWS_CHANNEL_ID, f"⭐ **Новый отзыв!**\n\n👤 **Автор:** {display_name}\n💬 **Текст:** {safe_text}")
-            except: pass
+        try:
+            send(REVIEWS_CHANNEL_ID, f"⭐ **Новый отзыв!**\n\n👤 **Автор:** {display_name}\n💬 **Текст:** {safe_text}")
+        except: pass
         
         send(chat_id, TEXTS["review_thanks"])
         user_states.pop(user_id, None)
@@ -570,7 +582,9 @@ def handle_message(message):
         db.execute("UPDATE users SET username = ?, first_name = ? WHERE user_id = ?", (safe_username, safe_first_name, user_id))
         db.commit()
         
-        _, _, _, _, _, _, _, accepted = get_user_info(user_id)
+        row = get_user_info(user_id)
+        accepted = row[6] if len(row) > 6 else 0
+        
         if accepted == 0:
             kb = {"inline_keyboard": [[{"text": TEXTS["btn_accept_rules"], "callback_data": "accept_rules"}]]}
             rules_formatted = TEXTS["rules_text"].replace("📜 **Правила магазина**", "").strip()
@@ -586,7 +600,6 @@ def handle_message(message):
             db.execute("INSERT OR IGNORE INTO users (user_id, lang, username, first_name) VALUES (?, 'ru', ?, ?)", (user_id, safe_username, safe_first_name))
             db.execute("UPDATE users SET username = ?, first_name = ? WHERE user_id = ?", (safe_username, safe_first_name, user_id))
             
-            # Запоминаем реферера, если он еще не записан
             row = db.execute("SELECT referrer_id FROM users WHERE user_id = ?", (user_id,)).fetchone()
             if row and row[0] is None and ref_id != user_id:
                 db.execute("UPDATE users SET referrer_id = ? WHERE user_id = ?", (ref_id, user_id))
@@ -596,8 +609,8 @@ def handle_message(message):
             send(chat_id, TEXTS["ref_new_user"])
         except: pass
         
-        # Дальше показываем обычное меню
-        _, _, _, _, _, _, _, accepted = get_user_info(user_id)
+        row = get_user_info(user_id)
+        accepted = row[6] if len(row) > 6 else 0
         if accepted == 0:
             kb = {"inline_keyboard": [[{"text": TEXTS["btn_accept_rules"], "callback_data": "accept_rules"}]]}
             send(chat_id, "Нажми кнопку ниже, чтобы продолжить.", kb)
@@ -618,7 +631,7 @@ def handle_message(message):
             [{"text": "🚨 Ошибки", "callback_data": "owner_errors"}],
             [{"text": TEXTS["owner_reset_user"], "callback_data": "owner_reset"}],
             [{"text": TEXTS["btn_users_list"], "callback_data": "owner_users:1"}],
-            [{"text": TEXTS["btn_reviews_admin"], "callback_data": "owner_reviews"}],
+            [{"text": TEXTS["btn_reviews_admin"], "callback_data": "owner_reviews:1"}],
             [{"text": TEXTS["btn_admins_list"], "callback_data": "owner_admins"}],
             [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
         ]}
@@ -736,7 +749,7 @@ def handle_callback(query):
 
     if user_id == OWNER_ID:
         if data == "owner_errors":
-            edit(chat_id, message_id, TEXTS["errors_info_text"].format(group_id=ERROR_GROUP_ID), {"inline_keyboard": [[{"text": "⬅️ В панель", "callback_data": "owner_menu"}]]})
+            edit(chat_id, message_id, TEXTS["errors_info_text"].format(group_link=ERROR_GROUP_LINK), {"inline_keyboard": [[{"text": "⬅️ В панель", "callback_data": "owner_menu"}]]})
             return
 
         if data == "owner_give_discount":
@@ -788,14 +801,65 @@ def handle_callback(query):
             edit(chat_id, message_id, TEXTS["owner_users_title"].format(page=page, total=total_pages, users_text=users_text), kb)
             return
 
-        if data == "owner_reviews":
-            count = db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
-            kb = {"inline_keyboard": [[{"text": TEXTS["btn_clear_reviews"], "callback_data": "clear_reviews_confirm"}], [{"text": "⬅️ В панель", "callback_data": "owner_menu"}]]}
-            edit(chat_id, message_id, TEXTS["owner_reviews_title"].format(count=count), kb)
+        if data.startswith("owner_reviews"):
+            page = int(data.split(":")[1]) if ":" in data else 1
+            limit = 5
+            offset = (page - 1) * limit
+            
+            total_reviews = db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
+            total_pages = (total_reviews + limit - 1) // limit if total_reviews > 0 else 1
+            
+            rows = db.execute("SELECT id, username, text, date FROM reviews ORDER BY id DESC LIMIT ? OFFSET ?", (limit, offset)).fetchall()
+            
+            reviews_text = ""
+            kb_buttons = []
+            for r in rows:
+                reviews_text += f"🆔 {r[0]} | 👤 {r[1]} ({r[3][:10]}):\n{r[2]}\n\n---\n"
+                kb_buttons.append([{"text": f"🗑 Удалить отзыв #{r[0]}", "callback_data": f"del_review:{r[0]}"}])
+                
+            if not reviews_text: reviews_text = "Отзывов нет."
+            
+            nav_buttons = []
+            if page > 1: nav_buttons.append({"text": TEXTS["btn_prev"], "callback_data": f"owner_reviews:{page-1}"})
+            if page < total_pages: nav_buttons.append({"text": TEXTS["btn_next"], "callback_data": f"owner_reviews:{page+1}"})
+            
+            if nav_buttons: kb_buttons.append(nav_buttons)
+            kb_buttons.append([{"text": TEXTS["btn_clear_reviews"], "callback_data": "clear_reviews_confirm"}])
+            kb_buttons.append([{"text": "⬅️ В панель", "callback_data": "owner_menu"}])
+            
+            kb = {"inline_keyboard": kb_buttons}
+            edit(chat_id, message_id, TEXTS["owner_reviews_title"].format(page=page, total=total_pages, reviews_text=reviews_text), kb)
+            return
+
+        if data.startswith("del_review:"):
+            rev_id = data.split(":")[1]
+            db.execute("DELETE FROM reviews WHERE id = ?", (rev_id,))
+            db.commit()
+            send(chat_id, TEXTS["review_deleted"])
+            # Возвращаемся к списку
+            page = 1
+            total_reviews = db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
+            total_pages = (total_reviews + 5 - 1) // 5 if total_reviews > 0 else 1
+            
+            rows = db.execute("SELECT id, username, text, date FROM reviews ORDER BY id DESC LIMIT 5 OFFSET 0").fetchall()
+            reviews_text = ""
+            kb_buttons = []
+            for r in rows:
+                reviews_text += f"🆔 {r[0]} | 👤 {r[1]} ({r[3][:10]}):\n{r[2]}\n\n---\n"
+                kb_buttons.append([{"text": f"🗑 Удалить отзыв #{r[0]}", "callback_data": f"del_review:{r[0]}"}])
+                
+            if not reviews_text: reviews_text = "Отзывов нет."
+            nav_buttons = []
+            if total_pages > 1: nav_buttons.append({"text": TEXTS["btn_next"], "callback_data": f"owner_reviews:2"})
+            if nav_buttons: kb_buttons.append(nav_buttons)
+            
+            kb_buttons.append([{"text": TEXTS["btn_clear_reviews"], "callback_data": "clear_reviews_confirm"}])
+            kb_buttons.append([{"text": "⬅️ В панель", "callback_data": "owner_menu"}])
+            edit(chat_id, message_id, TEXTS["owner_reviews_title"].format(page=1, total=total_pages, reviews_text=reviews_text), {"inline_keyboard": kb_buttons})
             return
 
         if data == "clear_reviews_confirm":
-            kb = {"inline_keyboard": [[{"text": TEXTS["btn_yes_clear"], "callback_data": "do_clear_reviews"}], [{"text": TEXTS["btn_no_clear"], "callback_data": "owner_reviews"}]]}
+            kb = {"inline_keyboard": [[{"text": TEXTS["btn_yes_clear"], "callback_data": "do_clear_reviews"}], [{"text": TEXTS["btn_no_clear"], "callback_data": "owner_reviews:1"}]]}
             edit(chat_id, message_id, TEXTS["confirm_clear_reviews"], kb)
             return
 
@@ -847,7 +911,7 @@ def handle_callback(query):
                 [{"text": "🚨 Ошибки", "callback_data": "owner_errors"}],
                 [{"text": TEXTS["owner_reset_user"], "callback_data": "owner_reset"}],
                 [{"text": TEXTS["btn_users_list"], "callback_data": "owner_users:1"}],
-                [{"text": TEXTS["btn_reviews_admin"], "callback_data": "owner_reviews"}],
+                [{"text": TEXTS["btn_reviews_admin"], "callback_data": "owner_reviews:1"}],
                 [{"text": TEXTS["btn_admins_list"], "callback_data": "owner_admins"}],
                 [{"text": "⬅️ В меню", "callback_data": "main_menu"}]
             ]}
@@ -883,7 +947,6 @@ def handle_callback(query):
             try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": caption_text, "reply_markup": kb})
             except: pass
             
-            buyer_lang = get_lang(buyer_id)
             item_name = f"{amount} ⭐" if item_type == "stars" else f"Telegram Premium ({amount} мес.)"
             
             try:
@@ -926,7 +989,7 @@ def handle_callback(query):
 
     if is_admin(user_id):
         if data == "admin_errors":
-            edit(chat_id, message_id, TEXTS["errors_info_text"].format(group_id=ERROR_GROUP_ID), {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "admin_menu"}]]})
+            edit(chat_id, message_id, TEXTS["errors_info_text"].format(group_link=ERROR_GROUP_LINK), {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "admin_menu"}]]})
             return
 
         if data == "admin_stats":
@@ -1149,7 +1212,7 @@ def main():
                     
                     try:
                         error_trace = traceback.format_exc()
-                        if ERROR_GROUP_ID and ERROR_GROUP_ID != "-1001234567890":
+                        if ERROR_GROUP_ID:
                             send(ERROR_GROUP_ID, f"⚠️ **ОШИБКА В БОТЕ**\n\n`{error_trace[-1000:]}`")
                         else:
                             send(OWNER_ID, f"⚠️ **ОШИБКА В БОТЕ**\n\n`{error_trace[-1000:]}`")
