@@ -18,7 +18,7 @@ OWNER_ID = 8930073392
 CARD_NUMBER = "2202208901932930"
 BANK_NAME = "Сбербанк"
 RECIPIENT_NAME = "Александр"
-SUPPORT_USERNAME = "@tvorkov"
+SUPPORT_USERNAME = "@tvorkov "
 
 CHANNEL_ID = "@PIATEROCKASTARS"
 CHANNEL_LINK = "https://t.me/piaterockastars" 
@@ -721,13 +721,25 @@ def handle_message(message):
         db.execute("INSERT INTO orders (id, buyer, buyer_username, recipient, item_type, amount, price, status, receipt_photo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (order_id, user_id, username, state["recipient"], state["type"], state["amount"], final_price, "waiting_check", photo_id))
         db.commit()
         
-        keyboard = {"inline_keyboard": [[{"text": "✅ Подтвердить оплату", "callback_data": "confirm:" + order_id}], [{"text": "❌ Не удалось подтвердить", "callback_data": "reject:" + order_id}]]}
+        # Кнопки для проверки админами
+        keyboard = {"inline_keyboard": [[{"text": "✅ Проверено (Владельцу)", "callback_data": "admin_approve:" + order_id}], [{"text": "❌ Отклонить", "callback_data": "admin_reject:" + order_id}]]}
         item_name = f"{state['amount']} ⭐" if state["type"] == "stars" else f"Premium ({state['amount']} мес.)"
         
-        order_text = f"🎄 НОВЫЙ ЗАКАЗ 🎄\n\n🆔 ID: {order_id}\n👤 Покупатель: @{username} (ID: {user_id})\n🎯 Получатель: {state['recipient']}\n🎁 Товар: {item_name}\n💰 Скидка: {discount['total']}%\n💵 К оплате: {final_price} ₽"
-        tg("sendMessage", {"chat_id": OWNER_ID, "text": order_text})
+        order_text = f"🎄 ЧЕК НА ПРОВЕРКУ 🎄\n\n🆔 ID: {order_id}\n👤 Покупатель: @{username} (ID: {user_id})\n🎯 Получатель: {state['recipient']}\n🎁 Товар: {item_name}\n💰 Скидка: {discount['total']}%\n💵 К оплате: {final_price} ₽"
         
-        send_receipt_to_admin(photo_id, "🧾 Чек на проверку", keyboard)
+        # Отправляем админам
+        for adm in get_admins_list():
+            try:
+                send(adm, order_text)
+                tg("sendPhoto", {"chat_id": adm, "photo": photo_id, "caption": "🧾 Чек на проверку", "reply_markup": keyboard})
+            except: pass
+            
+        # Отправляем владельцу
+        try:
+            send(OWNER_ID, order_text)
+            tg("sendPhoto", {"chat_id": OWNER_ID, "photo": photo_id, "caption": "🧾 Чек на проверку", "reply_markup": keyboard})
+        except: pass
+        
         user_states.pop(user_id, None)
         send(chat_id, TEXTS["receipt_ok"])
         return
@@ -747,6 +759,43 @@ def handle_callback(query):
 
     answer_callback(query["id"])
 
+    # --- АДМИНЫ ПРОВЕРЯЮТ ЧЕК ---
+    if data.startswith("admin_approve:") and is_admin(user_id):
+        order_id = data.split(":", 1)[1]
+        db.execute("UPDATE orders SET status='admin_checked' WHERE id=?", (order_id,))
+        db.commit()
+        
+        try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"✅ Вы подтвердили чек {order_id}. Отправлен Владельцу."})
+        except: pass
+        
+        # Отправляем Владельцу для финальной выдачи
+        order = db.execute("SELECT buyer, amount, recipient, item_type, price, receipt_photo FROM orders WHERE id = ?", (order_id,)).fetchone()
+        if order:
+            buyer_id, amount, recipient, item_type, price, photo_id = order
+            kb = {"inline_keyboard": [[{"text": "✅ Выдать (Купить на Fragment)", "callback_data": f"confirm:{order_id}"}], [{"text": "❌ Отклонить", "callback_data": f"reject:{order_id}"}]]}
+            try: 
+                send(OWNER_ID, f"👑 **ЧЕК ОДОБРЕН АДМИНОМ**\n\nЗаказ: {order_id}\nПокупатель: @{buyer_id}\nПолучатель: {recipient}")
+                tg("sendPhoto", {"chat_id": OWNER_ID, "photo": photo_id, "caption": "Нажми для финальной выдачи", "reply_markup": kb})
+            except: pass
+        return
+
+    if data.startswith("admin_reject:") and is_admin(user_id):
+        order_id = data.split(":", 1)[1]
+        order = db.execute("SELECT buyer, status FROM orders WHERE id = ?", (order_id,)).fetchone()
+        if not order: return
+        buyer_id = order[0]
+        
+        db.execute("UPDATE orders SET status='rejected' WHERE id=?", (order_id,))
+        db.commit()
+        
+        try: tg("editMessageCaption", {"chat_id": chat_id, "message_id": message_id, "caption": f"❌ Чек {order_id} отклонен."})
+        except: pass
+        
+        try: send(buyer_id, TEXTS["receipt_rejected"])
+        except: pass
+        return
+
+    # --- ВЛАДЕЛЕЦ ---
     if user_id == OWNER_ID:
         if data == "owner_errors":
             edit(chat_id, message_id, TEXTS["errors_info_text"].format(group_link=ERROR_GROUP_LINK), {"inline_keyboard": [[{"text": "⬅️ В панель", "callback_data": "owner_menu"}]]})
@@ -836,8 +885,7 @@ def handle_callback(query):
             db.execute("DELETE FROM reviews WHERE id = ?", (rev_id,))
             db.commit()
             send(chat_id, TEXTS["review_deleted"])
-            # Возвращаемся к списку
-            page = 1
+            
             total_reviews = db.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
             total_pages = (total_reviews + 5 - 1) // 5 if total_reviews > 0 else 1
             
@@ -926,9 +974,9 @@ def handle_callback(query):
         if data.startswith("confirm:"):
             order_id = data.split(":", 1)[1]
             order = db.execute("SELECT buyer, amount, recipient, item_type, price, status FROM orders WHERE id = ?", (order_id,)).fetchone()
-            if not order or order[5] != "waiting_check": return
+            if not order: return
                 
-            buyer_id, amount, recipient, item_type, price, _ = order
+            buyer_id, amount, recipient, item_type, price, status = order
             db.execute("UPDATE orders SET status='paid' WHERE id=?", (order_id,))
             db.commit()
             
@@ -977,7 +1025,7 @@ def handle_callback(query):
         if data.startswith("reject:"):
             order_id = data.split(":", 1)[1]
             order = db.execute("SELECT buyer, status FROM orders WHERE id = ?", (order_id,)).fetchone()
-            if not order or order[1] != "waiting_check": return
+            if not order: return
             
             buyer_id = order[0]
             db.execute("UPDATE orders SET status='rejected' WHERE id=?", (order_id,))
@@ -1001,19 +1049,19 @@ def handle_callback(query):
             return
 
         if data == "admin_new_orders":
-            rows = db.execute("SELECT id, buyer_username, item_type, amount, price, recipient FROM orders WHERE status='waiting_check' ORDER BY id ASC").fetchall()
+            rows = db.execute("SELECT id, buyer_username, item_type, amount, price, recipient FROM orders WHERE status='admin_checked' ORDER BY id ASC").fetchall()
             orders_text = ""
             for r in rows:
                 item = f"{r[3]} ⭐" if r[2] == "stars" else f"Prem {r[3]}м"
                 orders_text += f"🆔 {r[0]}\n👤 @{r[1]}\n🎯 {r[5]}\n🎁 {item} | 💵 {r[4]} ₽\n\n"
-            if not orders_text: orders_text = "Новых заказов нет."
+            if not orders_text: orders_text = "Одобренных заказов (ждут выдачи) нет."
             edit(chat_id, message_id, TEXTS["admin_new_orders"].format(orders_text=orders_text), {"inline_keyboard": [[{"text": "⬅️ Назад", "callback_data": "admin_menu"}]]})
             return
 
         if data == "admin_menu":
             user_states.pop(user_id, None)
             text_hello = TEXTS["admin_hello"].format(name=first_name, username=query["from"].get("username", ""))
-            keyboard = {"inline_keyboard": [[{"text": "📊 Статистика", "callback_data": "admin_stats"}], [{"text": "🆕 Новые заказы", "callback_data": "admin_new_orders"}], [{"text": "🚨 Ошибки", "callback_data": "admin_errors"}], [{"text": "⬅️ В меню", "callback_data": "main_menu"}]]}
+            keyboard = {"inline_keyboard": [[{"text": "📊 Статистика", "callback_data": "admin_stats"}], [{"text": "🆕 Одобренные", "callback_data": "admin_new_orders"}], [{"text": "🚨 Ошибки", "callback_data": "admin_errors"}], [{"text": "⬅️ В меню", "callback_data": "main_menu"}]]}
             edit(chat_id, message_id, text_hello, keyboard)
             return
 
