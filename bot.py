@@ -12,7 +12,7 @@ import urllib.error
 # =========================
 # НАСТРОЙКИ
 # =========================
-TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
+TOKEN = "9219587274:aaf3fhopwsuI4tfxjmdmuetgtfrdidzzxwi"
 OWNER_ID = 8930073392
 
 CARD_NUMBER = "2202208901932930"
@@ -74,6 +74,7 @@ TEXTS = {
     "btn_profile": "👤 Мой профиль", "btn_my_orders": "🧾 Мои заказы", "btn_reviews": "⭐ Отзывы", "btn_rules": "📜 Правила",
     "btn_support": "🆘 Поддержка", "btn_back": "⬅️ Назад", "btn_back_menu": "⬅️ Назад в меню",
     "btn_receipt": "📸 Я оплатил, отправить чек", "btn_subscribe": "📢 Подписаться на канал", "btn_check_sub": "✅ Я подписался",
+    "btn_accept_rules": "✅ Я ознакомлен с правилами", # ЭТА КНОПКА БЫЛА ПОТЕРЯНА
     
     "cat_choice": "🎁 **Выбери категорию товара:**",
     "btn_stars_cat": "⭐ Звезды (Stars)",
@@ -168,6 +169,8 @@ TEXTS = {
     "admin_hello": "⚙️ **Привет, админ {name}!**\n\n👤 Юзернейм: @{username}\n🛡 Статус: Админ\n\n☕️ Предлагаю выпить газявой и похрустеть кириками!",
     "admin_stats": "📊 Оборот за сегодня: **{turnover} ₽**\n🛍 Заказов сегодня: {orders_count}",
     "admin_new_orders": "🆕 **Одобренные заказы (для выдачи):**\n\n{orders_text}",
+    "admin_check_order": "🎄 ЧЕК НА ПРОВЕРКУ 🎄\n\n🆔 ID: {order_id}\n👤 Покупатель: @{username} (ID: {user_id})\n🎯 Получатель: {recipient}\n🎁 Товар: {item_name}\n💰 Скидка: {discount}%\n💵 К оплате: {price} ₽",
+    "delay_msg": "⏳ **Небольшая задержка!**\n\nВыдача звезд занимает чуть больше времени, чем мы планировали. Пожалуйста, подождите еще максимум 5 минут. \n\nЕсли что-то пойдет не так — пишите в поддержку: @PIATEROCKASTARS",
 }
 
 # =========================
