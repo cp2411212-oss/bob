@@ -18,7 +18,7 @@ OWNER_ID = 8930073392
 CARD_NUMBER = "2202208901932930"
 BANK_NAME = "Сбербанк"
 RECIPIENT_NAME = "Александр"
-SUPPORT_USERNAME = "@tvorkov "
+SUPPORT_USERNAME = "@tvorkov"
 
 CHANNEL_ID = "@PIATEROCKASTARS"
 CHANNEL_LINK = "https://t.me/piaterockastars" 
@@ -167,7 +167,7 @@ TEXTS = {
     "admin_panel": "⚙️ **Панель Админа**\n\nВыбери действие:",
     "admin_hello": "⚙️ **Привет, админ {name}!**\n\n👤 Юзернейм: @{username}\n🛡 Статус: Админ\n\n☕️ Предлагаю выпить газявой и похрустеть кириками!",
     "admin_stats": "📊 Оборот за сегодня: **{turnover} ₽**\n🛍 Заказов сегодня: {orders_count}",
-    "admin_new_orders": "🆕 **Новые заказы (ожидают проверки):**\n\n{orders_text}",
+    "admin_new_orders": "🆕 **Одобренные заказы (для выдачи):**\n\n{orders_text}",
 }
 
 # =========================
@@ -757,6 +757,7 @@ def handle_callback(query):
     state = user_states.get(user_id, {})
     first_name = query["from"].get("first_name", "друг")
 
+    # ОТВЕЧАЕМ НА КНОПКУ СРАЗУ, ЧТОБЫ ОНА НЕ ВИСЕЛА
     answer_callback(query["id"])
 
     # --- АДМИНЫ ПРОВЕРЯЮТ ЧЕК ---
