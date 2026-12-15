@@ -12,7 +12,7 @@ import urllib.error
 # =========================
 # НАСТРОЙКИ
 # =========================
-TOKEN = "9219587274:aaf3fhopwsuI4tfxjmdmuetgtfrdidzzxwi"
+TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
 OWNER_ID = 8930073392
 
 CARD_NUMBER = "2202208901932930"
