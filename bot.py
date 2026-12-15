@@ -12,6 +12,7 @@ import urllib.error
 # =========================
 # НАСТРОЙКИ
 # =========================
+# ⚠️ ВСТАВЬ СВОЙ НОВЫЙ ТОКЕН ИЗ BOTFATHER
 TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
 OWNER_ID = 8930073392
 
@@ -39,20 +40,24 @@ user_states = {}
 msg_ids = {}
 
 # =========================
-# КАТАЛОГ
+# КАТАЛОГ ЗВЕЗД (РАЗБИТ НА СТРАНИЦЫ)
 # =========================
 CATALOG_STARS = {
+    # Страница 1
     "50":    {"id": "50",    "amount": 50,    "price": 77},
     "75":    {"id": "75",    "amount": 75,    "price": 115},
     "100":   {"id": "100",   "amount": 100,   "price": 150},
     "150":   {"id": "150",   "amount": 150,   "price": 230},
+    # Страница 2
     "250":   {"id": "250",   "amount": 250,   "price": 368},
     "350":   {"id": "350",   "amount": 350,   "price": 510},
     "500":   {"id": "500",   "amount": 500,   "price": 725},
     "750":   {"id": "750",   "amount": 750,   "price": 1100},
+    # Страница 3
     "1000":  {"id": "1000",  "amount": 1000,  "price": 1440},
     "1500":  {"id": "1500",  "amount": 1500,  "price": 2160},
     "2500":  {"id": "2500",  "amount": 2500,  "price": 3600},
+    # Страница 4
     "5000":  {"id": "5000",  "amount": 5000,  "price": 7200},
     "10000": {"id": "10000", "amount": 10000, "price": 14350},
 }
@@ -61,6 +66,14 @@ CATALOG_PREMIUM = {
     "prem3": {"id": "prem3", "amount": 3,  "price": 1200},
     "prem12":{"id": "prem12","amount": 12, "price": 3300},
 }
+
+# Разбивка звёзд по страницам
+STARS_PAGES = [
+    ["50", "75", "100", "150"],
+    ["250", "350", "500", "750"],
+    ["1000", "1500", "2500"],
+    ["5000", "10000"],
+]
 
 def calc_price(stars):
     if stars < 100: return round(stars * 1.54)
@@ -74,13 +87,13 @@ TEXTS = {
     "btn_profile": "👤 Мой профиль", "btn_my_orders": "🧾 Мои заказы", "btn_reviews": "⭐ Отзывы", "btn_rules": "📜 Правила",
     "btn_support": "🆘 Поддержка", "btn_back": "⬅️ Назад", "btn_back_menu": "⬅️ Назад в меню",
     "btn_receipt": "📸 Я оплатил, отправить чек", "btn_subscribe": "📢 Подписаться на канал", "btn_check_sub": "✅ Я подписался",
-    "btn_accept_rules": "✅ Я ознакомлен с правилами", # ЭТА КНОПКА БЫЛА ПОТЕРЯНА
+    "btn_accept_rules": "✅ Я ознакомлен с правилами",
     
     "cat_choice": "🎁 **Выбери категорию товара:**",
     "btn_stars_cat": "⭐ Звезды (Stars)",
     "btn_prem_cat": "💎 Telegram Premium",
     
-    "stars_title": "🎄 **Пятёрочка Stars** 🎅\n\n🌟 Выбери пакет звезд:",
+    "stars_title": "🎄 **Пятёрочка Stars** 🎅\n\n🌟 Страница {page}/{total} каталога звезд:",
     "prem_title": "🎄 **Пятёрочка Stars** 🎅\n\n💎 Выбери подписку Premium:",
     
     "ask_custom_amount": "🔢 Напиши, сколько звезд ты хочешь купить?\n\n(Минимум 50 штук. Цена от 1.54₽ до 1.44₽ за штуку) ❄️",
@@ -169,8 +182,6 @@ TEXTS = {
     "admin_hello": "⚙️ **Привет, админ {name}!**\n\n👤 Юзернейм: @{username}\n🛡 Статус: Админ\n\n☕️ Предлагаю выпить газявой и похрустеть кириками!",
     "admin_stats": "📊 Оборот за сегодня: **{turnover} ₽**\n🛍 Заказов сегодня: {orders_count}",
     "admin_new_orders": "🆕 **Одобренные заказы (для выдачи):**\n\n{orders_text}",
-    "admin_check_order": "🎄 ЧЕК НА ПРОВЕРКУ 🎄\n\n🆔 ID: {order_id}\n👤 Покупатель: @{username} (ID: {user_id})\n🎯 Получатель: {recipient}\n🎁 Товар: {item_name}\n💰 Скидка: {discount}%\n💵 К оплате: {price} ₽",
-    "delay_msg": "⏳ **Небольшая задержка!**\n\nВыдача звезд занимает чуть больше времени, чем мы планировали. Пожалуйста, подождите еще максимум 5 минут. \n\nЕсли что-то пойдет не так — пишите в поддержку: @PIATEROCKASTARS",
 }
 
 # =========================
@@ -360,24 +371,39 @@ def show_main_menu(chat_id, message_id, user_id, notify_loyalty=False, name=""):
 
 def show_catalog_menu(chat_id, message_id, user_id):
     buttons = [
-        [{"text": TEXTS["btn_stars_cat"], "callback_data": "catalog_stars"}],
+        [{"text": TEXTS["btn_stars_cat"], "callback_data": "catalog_stars:1"}],
         [{"text": TEXTS["btn_prem_cat"], "callback_data": "catalog_prem"}],
         [{"text": TEXTS["btn_back_menu"], "callback_data": "main_menu"}]
     ]
     edit(chat_id, message_id, TEXTS["cat_choice"], {"inline_keyboard": buttons})
 
-def show_catalog_stars(chat_id, message_id, user_id):
+def show_catalog_stars(chat_id, message_id, user_id, page=1):
     discount = get_discount(user_id)
+    page_idx = page - 1
+    
+    if page_idx < 0 or page_idx >= len(STARS_PAGES):
+        page_idx = 0
+        
+    items_on_page = STARS_PAGES[page_idx]
+    total_pages = len(STARS_PAGES)
     
     buttons = []
-    for item in CATALOG_STARS.values():
+    for item_id in items_on_page:
+        item = CATALOG_STARS.get(item_id)
+        if not item: continue
         final_price = round(item["price"] * (1 - discount["total"] / 100))
         price_text = f"~{item['price']}~ {final_price} ₽" if discount["total"] > 0 else f"{item['price']} ₽"
         name = f"❄️ {item['amount']} ⭐ — {price_text}"
         buttons.append([{"text": name, "callback_data": "buy:" + item["id"]}])
     
+    nav_buttons = []
+    if page_idx > 0: nav_buttons.append({"text": "⬅️ Назад", "callback_data": f"catalog_stars:{page_idx}"})
+    if page_idx < total_pages - 1: nav_buttons.append({"text": "Вперед ➡️", "callback_data": f"catalog_stars:{page_idx + 2}"})
+    if nav_buttons: buttons.append(nav_buttons)
+    
     buttons.append([{"text": TEXTS["btn_back"], "callback_data": "catalog_menu"}])
-    cat_text = TEXTS["stars_title"]
+    
+    cat_text = TEXTS["stars_title"].format(page=page_idx + 1, total=total_pages)
     if discount["total"] > 0: cat_text += f"\n\nТвоя скидка: {discount['total']}%"
     edit(chat_id, message_id, cat_text, {"inline_keyboard": buttons})
 
