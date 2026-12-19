@@ -334,7 +334,8 @@ def tg(method, params=None):
             result.get("description", "Telegram API error")
         )
 
-    return result["result"]def send(chat_id, text, keyboard=None, parse_mode="Markdown"):
+    return result["result"]
+    def send(chat_id, text, keyboard=None, parse_mode="Markdown"):
     params = {"chat_id": chat_id, "text": str(text)}
 
     if parse_mode:
