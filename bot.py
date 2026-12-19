@@ -26,7 +26,7 @@ from contextlib import contextmanager
 TOKEN = "9219587274:AAF3fHOPWSui4tFxjmdmuetgTFrdidzZXwI"
 OWNER_ID = 8930073392  # Telegram ID владельца
 
-CARD_NUMBER = 2202208901932930""
+CARD_NUMBER = "2202208901932930""
 BANK_NAME = "Сбербанк"
 RECIPIENT_NAME = "Александр Т"
 PAYMENT_LINK = "https://www.sberbank.ru/ru/choise_bank?requisiteNumber=79954861125&bankCode=100000000111"
